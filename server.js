@@ -117,6 +117,7 @@ const PRESENCE_HEADERS = ['Volunteer_ID','Full_Name','Role','Phone_Number','Curr
 const TABS = {
   TrainingLog:      ['Date','Volunteer_ID','Full_Name','Response','Timestamp'],
   TrainingSessions: ['Date','Push_Sent_At','Recipients_Sent'],
+  DrillPlans:       ['Date','Goal','Updated_At'],
 };
 
 async function ensureSchema() {
@@ -285,7 +286,10 @@ app.get('/api/volunteers', async (req, res) => {
 app.get('/api/available', async (req, res) => {
   try {
     const volunteers = await getAllVolunteers();
-    const available = volunteers.filter(v => v.current_status === 'Available');
+    const today = ilNow().date;
+    const available = volunteers
+      .filter(v => v.current_status === 'Available')
+      .map(v => ({ ...v, days_since_training: v.last_training ? daysBetween(v.last_training, today) : null }));
     res.json({
       drivers:      available.filter(v => v.role === 'Fire Truck Driver'),
       firefighters: available.filter(v => v.role === 'Firefighter'),
@@ -454,6 +458,24 @@ function attendanceFromLog(rows) {
   return { lastByVolunteer, lastTeam };
 }
 
+// Goal / instructions for a drill (DrillPlans tab, append-only: the latest row for a date wins)
+async function getDrillGoal(date) {
+  const rows = await sheetsRead('DrillPlans!A2:C').catch(() => []);
+  let goal = '';
+  for (const r of rows) if (r[0] === date) goal = r[1] || '';
+  return goal;
+}
+
+// POST /api/training/goal — { goal } for the coming drill (dashboard; open like recruit)
+app.post('/api/training/goal', async (req, res) => {
+  try {
+    const goal = String(req.body.goal ?? '').trim().slice(0, 300);
+    const date = comingDrillDate();
+    await sheetsAppend('DrillPlans!A:C', [[date, goal, new Date().toISOString()]]);
+    res.json({ ok: true, drill_date: date, goal });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 // POST /api/training/respond — { volunteer_id, response: 'Going' | 'Not going' }  (drill day only)
 app.post('/api/training/respond', async (req, res) => {
   try {
@@ -462,7 +484,7 @@ app.post('/api/training/respond', async (req, res) => {
       return res.status(400).json({ error: "volunteer_id and response ('Going' or 'Not going') are required" });
     }
     const now = ilNow();
-    if (!isDrillDayNow(now)) return res.status(409).json({ error: 'Responses are open on drill day only' });
+    if (!isDrillDayNow(now)) return res.status(409).json({ error: 'אפשר לענות רק ביום הרענון' });
 
     const found = await findVolunteerRow(volunteer_id);
     if (!found) return res.status(404).json({ error: `Volunteer '${volunteer_id}' not found` });
@@ -484,7 +506,9 @@ app.get('/api/training/summary', async (req, res) => {
   try {
     const now = ilNow();
     const coming = comingDrillDate(now);
-    const [volunteers, log] = await Promise.all([getAllVolunteers(), sheetsRead('TrainingLog!A2:E').catch(() => [])]);
+    const [volunteers, log, goal] = await Promise.all([
+      getAllVolunteers(), sheetsRead('TrainingLog!A2:E').catch(() => []), getDrillGoal(coming),
+    ]);
     const { lastByVolunteer, lastTeam } = attendanceFromLog(log);
 
     const roster = volunteers.map(v => {
@@ -504,6 +528,7 @@ app.get('/api/training/summary', async (req, res) => {
       drill_date: coming,
       is_today: isDrillDayNow(now) && coming === now.date,
       push_time: DRILL_PUSH_TIME,
+      goal,
       last_team_training: lastTeam,
       days_since_team_training: lastTeam ? daysBetween(lastTeam, now.date) : null,
       signed_up: roster.filter(r => r.signed_up).length,
@@ -532,11 +557,12 @@ async function maybeSendDrillPush() {
       .filter(v => v.friday_signup === now.date && !v.friday_response)
       .map(v => v.volunteer_id));
     const subs = (await getAllSubscriptions()).filter(s => signedUp.has(s.volunteer_id));
+    const goal = await getDrillGoal(now.date);
 
     const { sent, failed } = subs.length ? await sendPushes(subs, sub => ({
       type: 'drill',
-      title: '🛠️ אימון שישי — היום',
-      body: 'נרשמת לאימון הבוקר. מגיע?',
+      title: '🛠️ רענון ופתיחת צירים — היום',
+      body: goal ? `🎯 ${goal}\nמגיע?` : 'נרשמת לרענון ופתיחת צירים הבוקר. מגיע?',
       icon: '/icon-192.svg',
       badge: '/icon-192.svg',
       tag: `drill-${now.date}`,

@@ -12,6 +12,8 @@ A mobile-first PWA for a kibbutz volunteer fire station. Volunteers flip an **Av
 
 ## 1. Features
 
+UI is Hebrew-only, right-to-left, light theme (redesigned Nov 2026).
+
 | Area | What it does |
 |---|---|
 | Volunteer login | Type a Volunteer ID (`VOL001`…`VOL016`); remembered in `localStorage` for auto-login |
@@ -23,7 +25,9 @@ A mobile-first PWA for a kibbutz volunteer fire station. Volunteers flip an **Av
 | Recruit | 🚨 button → confirm sheet with optional custom message → web push to all subscribers; logs to `AlertLog` |
 | Notification actions | Lock-screen buttons ✅ זמין / ❌ לא זמין (see Known limitations) |
 | History | Every status change appended to `HistoryLog` for retroactive coverage audits |
-| Friday drill | Volunteer card: toggle "sign me up for the coming Friday". Signed-up volunteers get a push on Friday morning (default 07:30 Israel) with ✅ מגיע / ❌ לא מגיע buttons; answer is saved to their row. Shows time since their last drill. One-off per Friday — re-toggle each week |
+| Friday drill ("רענון ופתיחת צירים") | Volunteer card: toggle "sign me up for the coming Friday". Signed-up volunteers get a push on Friday morning (default 07:30 Israel) with ✅ מגיע / ❌ לא מגיע buttons; answer is saved to their row. Shows time since their last drill. One-off per Friday — re-toggle each week |
+| Drill crew & goal | Signed-up volunteers see who else is coming and their role. The dashboard has a goal/instructions box for the coming drill — shown on the volunteer card and in the Friday push |
+| Available roster | Each available driver / firefighter shows time since their last refresher |
 | Drill on dashboard | Signed-up / going counts, days since the last team drill, and every volunteer's days since last drill (orange when > 21 days) |
 
 **Role rule:** a person with both driver and paramedic qualifications is assigned **Fire Truck Driver** (driver takes priority).
@@ -59,6 +63,7 @@ Tab names must match exactly. Share the sheet with the service-account email as 
 | `CurrentPresence` G–I | `Friday_Signup` (drill date `YYYY-MM-DD`) · `Friday_Response` (`Going` / `Not going`) · `Last_Training` (date) |
 | `TrainingLog` | `Date` · `Volunteer_ID` · `Full_Name` · `Response` · `Timestamp` — every drill answer; last answer per drill wins |
 | `TrainingSessions` | `Date` · `Push_Sent_At` · `Recipients_Sent` — one row per drill reminder (prevents double-sending after a restart) |
+| `DrillPlans` | `Date` · `Goal` · `Updated_At` — goal/instructions per drill; latest row for a date wins |
 
 The server creates the two training tabs and the G–I headers on startup if they're missing. It never touches existing data.
 
@@ -81,7 +86,8 @@ The server creates the two training tabs and the G–I headers on startup if the
 | POST | `/api/recruit` | `{ message?, sent_by? }` → pushes to every subscriber (open to everyone by design; 15-min TTL, high urgency), logs to `AlertLog`, removes expired (404/410) subscriptions |
 | POST | `/api/training/signup` | `{ volunteer_id, signed_up }` → sign up / cancel for the coming drill |
 | POST | `/api/training/respond` | `{ volunteer_id, response: 'Going' \| 'Not going' }` → drill day only; logs to `TrainingLog`, updates `Friday_Response` + `Last_Training` |
-| GET | `/api/training/summary` | Drill date, counts, days since last team drill, per-volunteer days since last drill |
+| GET | `/api/training/summary` | Drill date, goal, counts, days since last team drill, per-volunteer sign-up/response/days since last drill |
+| POST | `/api/training/goal` | `{ goal }` → sets the goal for the coming drill (open, like recruit; max 300 chars) |
 
 `/setup-sheets`, `/seed-real-volunteers` and `/api/ping` were removed. Add volunteers by adding rows in the sheet.
 

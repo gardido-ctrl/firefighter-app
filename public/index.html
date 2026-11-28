@@ -1,567 +1,344 @@
 <!DOCTYPE html>
-<html lang="he">
+<html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#e63946">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6f8">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="כוננות">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/icon-192.svg">
-  <title>כוננות — Firefighter Status</title>
+  <title>כוננות כיבוי אש</title>
   <style>
-    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-
-    html, body {
-      height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: #1a1a2e;
-      color: #fff;
-      overflow: hidden;
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --subtle: #9ca3af;
+      --red: #d62839;
+      --red-soft: #fdecee;
+      --green: #15803d;
+      --green-bg: #16a34a;
+      --green-soft: #e8f6ee;
+      --amber: #b45309;
+      --amber-soft: #fef3e2;
+      --radius: 16px;
+      --shadow: 0 1px 2px rgba(17,24,39,0.04), 0 2px 8px rgba(17,24,39,0.04);
     }
 
-    /* ── Login ───────────────────────────────────── */
-    #login-screen {
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Hebrew', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+
+    button { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    .page {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 18px max(28px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      padding: 32px 24px;
-      gap: 24px;
+      gap: 14px;
     }
 
-    .app-icon { font-size: 64px; line-height: 1; }
-    .app-title { font-size: 22px; font-weight: 700; text-align: center; }
-    .app-subtitle { font-size: 14px; color: rgba(255,255,255,0.5); text-align: center; }
-
-    .login-card {
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 20px;
-      padding: 28px 24px;
-      width: 100%;
-      max-width: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
     }
 
-    .login-label { font-size: 13px; color: rgba(255,255,255,0.6); font-weight: 500; }
+    .card-title { font-size: 17px; font-weight: 700; }
+    .card-sub   { font-size: 14px; color: var(--muted); }
+    .label      { font-size: 13px; font-weight: 600; color: var(--muted); }
 
-    .login-input {
+    .btn {
       width: 100%;
-      padding: 16px 18px;
-      border-radius: 14px;
-      border: 1.5px solid rgba(255,255,255,0.15);
-      background: rgba(255,255,255,0.08);
-      color: #fff;
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      outline: none;
-      -webkit-appearance: none;
-    }
-
-    .login-input::placeholder { color: rgba(255,255,255,0.25); font-weight: 400; letter-spacing: 0; }
-    .login-input:focus { border-color: rgba(255,255,255,0.45); }
-
-    .login-btn {
-      width: 100%;
-      padding: 17px;
-      border-radius: 14px;
+      padding: 15px;
+      border-radius: 12px;
       border: none;
-      background: #e63946;
-      color: #fff;
       font-size: 17px;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
+      transition: transform 0.08s, opacity 0.15s;
     }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; }
+    .btn-primary { background: var(--red); color: #fff; }
 
-    .login-btn:active { opacity: 0.85; transform: scale(0.98); }
-    .login-btn:disabled { opacity: 0.5; }
-    .login-error { font-size: 13px; color: #ff6b6b; text-align: center; min-height: 18px; }
-
-    .manager-link {
-      font-size: 13px;
-      color: rgba(255,255,255,0.3);
-      text-decoration: none;
-      padding: 4px;
-    }
-
-    /* ── Main screen ─────────────────────────────── */
-    #main-screen {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      height: 100%;
-      padding: 52px 24px 40px;
-      overflow-y: auto;
-    }
-
-    /* Top bar: name + gear icon */
-    .top-bar {
-      width: 100%;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      position: relative;
-    }
-
-    .volunteer-info {
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .volunteer-name { font-size: 28px; font-weight: 700; direction: rtl; }
-    .volunteer-role { font-size: 15px; color: rgba(255,255,255,0.5); font-weight: 500; }
-
-    .gear-btn {
-      position: absolute;
-      right: 0;
-      top: 0;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.6);
-      font-size: 18px;
-      width: 38px; height: 38px;
-      border-radius: 50%;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.2s;
-    }
-
-    .gear-btn:active { background: rgba(255,255,255,0.16); }
-
-    /* ── Toggle area ─────────────────────────────── */
-    .toggle-area {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 22px;
-      flex: 1;
-      justify-content: center;
-      width: 100%;
-      padding: 16px 0;
-    }
-
-    .status-text {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      min-height: 72px;
-      justify-content: center;
-    }
-
-    .status-label {
-      font-size: 36px;
-      font-weight: 900;
-      transition: color 0.4s;
-      line-height: 1;
-    }
-
-    .status-label.available { color: #2ecc71; }
-    .status-label.away      { color: #e63946; }
-
-    .status-sublabel { font-size: 16px; color: rgba(255,255,255,0.4); line-height: 1; }
-
-    .switch-wrap { display: flex; align-items: center; gap: 20px; }
-
-    .switch-side-label {
-      font-size: 14px; font-weight: 700;
-      color: rgba(255,255,255,0.25);
-      transition: color 0.3s;
-      width: 64px; text-align: center;
-    }
-
-    .switch-side-label.active { color: #fff; }
-
-    .switch {
-      position: relative;
-      width: 110px; height: 60px;
-      cursor: pointer; flex-shrink: 0;
-    }
-
-    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-
-    .switch-track {
-      position: absolute; inset: 0;
-      border-radius: 60px;
-      background: #e63946;
-      transition: background 0.4s;
-      box-shadow: 0 4px 24px rgba(0,0,0,0.35);
-    }
-
-    .switch input:checked + .switch-track { background: #2ecc71; }
-
-    .switch-thumb {
-      position: absolute;
-      top: 6px; left: 6px;
-      width: 48px; height: 48px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
-      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px;
-      pointer-events: none;
-    }
-
-    .switch input:checked ~ .switch-thumb { transform: translateX(50px); }
-    .switch.loading { pointer-events: none; opacity: 0.6; }
-
-    .switch.loading .switch-thumb::after {
-      content: '';
-      position: absolute; inset: 4px;
-      border-radius: 50%;
-      border: 3px solid rgba(0,0,0,0.15);
-      border-top-color: #333;
-      animation: spin 0.7s linear infinite;
-    }
-
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ── Last alert card ─────────────────────────── */
-    #last-alert-card {
-      display: none;
-      background: rgba(230,57,70,0.1);
-      border: 1px solid rgba(230,57,70,0.25);
-      border-radius: 14px;
-      padding: 12px 16px;
-      width: 100%;
-      max-width: 340px;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .alert-card-title {
-      font-size: 11px;
-      font-weight: 700;
-      color: rgba(230,57,70,0.8);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .alert-card-message {
-      font-size: 14px;
-      font-weight: 600;
-      color: #fff;
-      direction: rtl;
-    }
-
-    .alert-card-meta {
-      font-size: 11px;
-      color: rgba(255,255,255,0.35);
-    }
-
-    /* ── Friday drill card ───────────────────────── */
-    .drill-card {
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 16px;
-      padding: 14px 16px;
-      width: 100%;
-      max-width: 340px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      direction: rtl;
-      transition: border-color 0.3s;
-    }
-    .drill-card.highlight { border-color: #f4a261; }
-    .drill-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .drill-title { font-size: 15px; font-weight: 700; }
-    .drill-sub { font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.4; }
-    .drill-warn { font-size: 12px; color: #f4a261; display: none; }
-    .drill-actions { display: none; gap: 10px; }
-    .drill-btn {
-      flex: 1;
-      padding: 11px 8px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(255,255,255,0.15);
-      background: transparent;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .drill-btn.selected.going     { background: #2ecc71; border-color: #2ecc71; }
-    .drill-btn.selected.not-going { background: #e63946; border-color: #e63946; }
-    .drill-btn:disabled { opacity: 0.5; }
-    .drill-last {
-      font-size: 12px;
-      color: rgba(255,255,255,0.4);
-      border-top: 1px solid rgba(255,255,255,0.07);
-      padding-top: 8px;
-    }
-    .drill-last b { color: #fff; }
-    .drill-last.stale b { color: #f4a261; }
-
-    .last-updated { font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; }
-    .toggle-error { font-size: 13px; color: #ff6b6b; text-align: center; min-height: 18px; }
-
-    /* ── Bottom bar ──────────────────────────────── */
-    .bottom-bar {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-    }
-
-    .logout-btn {
+    .link-btn {
       background: none;
-      border: 1px solid rgba(255,255,255,0.15);
-      color: rgba(255,255,255,0.4);
-      font-size: 13px;
-      padding: 10px 28px;
-      border-radius: 20px;
+      border: none;
+      color: var(--muted);
+      font-size: 14px;
+      text-decoration: none;
+      padding: 8px;
       cursor: pointer;
     }
 
-    .logout-btn:active { opacity: 0.6; }
+    .error { font-size: 14px; color: var(--red); text-align: center; }
+    .error:empty { display: none; }
 
-    .dashboard-link {
-      font-size: 12px;
-      color: rgba(255,255,255,0.2);
-      text-decoration: none;
-      padding: 4px 12px;
-      display: flex; align-items: center; gap: 5px;
+    /* ── Login ───────────────────────────────────── */
+    #login-screen { min-height: 100vh; justify-content: center; gap: 24px; }
+    .brand { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+    .brand-mark {
+      width: 72px; height: 72px; border-radius: 22px;
+      background: var(--red); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 6px 18px rgba(214,40,57,0.25);
     }
-
-    /* ── Settings bottom sheet ───────────────────── */
-    .sheet-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      z-index: 100;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .sheet-overlay.visible { display: flex; }
-
-    .settings-sheet {
-      background: #16213e;
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 24px 24px 0 0;
-      padding: 12px 24px 40px;
+    .brand-title { font-size: 24px; font-weight: 800; }
+    .login-card { display: flex; flex-direction: column; gap: 12px; }
+    .input {
       width: 100%;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      animation: slideUp 0.25s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(40px); opacity: 0; }
-      to   { transform: translateY(0);    opacity: 1; }
-    }
-
-    .sheet-handle {
-      width: 36px; height: 4px;
-      background: rgba(255,255,255,0.2);
-      border-radius: 2px;
-      margin: 0 auto 20px;
-    }
-
-    .sheet-title {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
       font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      direction: ltr;
+      text-align: right;
+      outline: none;
+    }
+    .input:focus { border-color: var(--red); background: #fff; }
+    .input::placeholder { color: var(--subtle); font-weight: 400; letter-spacing: 0; }
+
+    /* ── Header ──────────────────────────────────── */
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; }
+    .who-name { font-size: 22px; font-weight: 800; }
+    .role-chip {
+      display: inline-block; margin-top: 4px;
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 2px 10px; border-radius: 999px;
+    }
+    .icon-btn {
+      width: 42px; height: 42px; flex-shrink: 0;
+      border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); box-shadow: var(--shadow);
+      font-size: 18px; cursor: pointer;
+    }
+
+    /* ── Availability ────────────────────────────── */
+    .status-card { display: flex; flex-direction: column; gap: 14px; }
+    .status-head { display: flex; align-items: baseline; justify-content: space-between; }
+    .segmented {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg); padding: 6px; border-radius: 14px;
+    }
+    .seg-btn {
+      padding: 18px 8px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 19px;
       font-weight: 800;
-      margin-bottom: 24px;
-      text-align: center;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, box-shadow 0.2s;
     }
+    .seg-btn.active.available { background: var(--green-bg); color: #fff; box-shadow: 0 4px 12px rgba(22,163,74,0.3); }
+    .seg-btn.active.away      { background: #fff; color: var(--text); box-shadow: var(--shadow); }
+    .segmented.loading { opacity: 0.6; pointer-events: none; }
+    .status-meta { font-size: 13px; color: var(--subtle); text-align: center; }
 
-    .setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 18px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
-      gap: 16px;
+    /* ── Last alert ──────────────────────────────── */
+    .alert-card { background: var(--red-soft); border-color: #f8d0d5; display: flex; flex-direction: column; gap: 4px; }
+    .alert-card .label { color: var(--red); }
+    .alert-msg { font-size: 16px; font-weight: 600; }
+    .alert-meta { font-size: 13px; color: var(--muted); }
+
+    /* ── Refresher ───────────────────────────────── */
+    .drill-card { display: flex; flex-direction: column; gap: 14px; transition: box-shadow 0.3s, border-color 0.3s; }
+    .drill-card.highlight { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .goal {
+      background: var(--amber-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 15px;
+      white-space: pre-wrap;
     }
-
-    .setting-row:last-of-type { border-bottom: none; }
-
-    .setting-info { display: flex; flex-direction: column; gap: 3px; }
-    .setting-label { font-size: 16px; font-weight: 600; }
-    .setting-sub { font-size: 12px; color: rgba(255,255,255,0.4); }
-
-    /* Mini toggle for settings */
-    .mini-switch {
-      position: relative;
-      width: 52px; height: 30px;
-      cursor: pointer; flex-shrink: 0;
+    .goal .label { color: var(--amber); display: block; margin-bottom: 2px; }
+    .warn { font-size: 13px; color: var(--amber); }
+    .answer-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .answer-btn {
+      padding: 13px 8px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: var(--surface);
+      color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
     }
-
-    .mini-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-
-    .mini-track {
-      position: absolute; inset: 0;
-      border-radius: 30px;
-      background: rgba(255,255,255,0.15);
-      transition: background 0.3s;
+    .answer-btn.selected.going     { background: var(--green-bg); border-color: var(--green-bg); color: #fff; }
+    .answer-btn.selected.not-going { background: var(--text); border-color: var(--text); color: #fff; }
+    .answer-btn:disabled { opacity: 0.5; }
+    .crew { display: flex; flex-direction: column; gap: 8px; }
+    .crew-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 14px; padding: 5px 11px; border-radius: 999px;
+      background: var(--bg); border: 1px solid var(--border); white-space: nowrap;
     }
+    .chip .chip-role { color: var(--muted); font-size: 13px; }
+    .chip.going { background: var(--green-soft); border-color: #cdebd8; }
+    .last-line { font-size: 14px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; }
+    .last-line b { color: var(--text); }
+    .last-line.stale b { color: var(--amber); }
 
-    .mini-switch input:checked + .mini-track { background: #2ecc71; }
-
-    .mini-thumb {
-      position: absolute;
-      top: 3px; left: 3px;
-      width: 24px; height: 24px;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform 0.3s cubic-bezier(0.34,1.4,0.64,1);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-      pointer-events: none;
+    /* ── Switch ──────────────────────────────────── */
+    .switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; cursor: pointer; }
+    .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .switch .track { position: absolute; inset: 0; border-radius: 999px; background: #d1d5db; transition: background 0.2s; }
+    .switch .thumb {
+      position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25); transition: transform 0.2s; pointer-events: none;
     }
+    .switch input:checked + .track { background: var(--green-bg); }
+    .switch input:checked ~ .thumb { transform: translateX(-22px); }
+    .switch input:disabled ~ .track { opacity: 0.5; }
 
-    .mini-switch input:checked ~ .mini-thumb { transform: translateX(22px); }
+    .footer { display: flex; justify-content: center; gap: 8px; padding-top: 6px; }
 
-    .notif-status-text {
-      font-size: 12px;
-      color: rgba(255,255,255,0.35);
-      text-align: center;
-      padding-top: 8px;
+    /* ── Settings sheet ──────────────────────────── */
+    .overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(17,24,39,0.35);
+      display: none; align-items: flex-end; justify-content: center;
     }
-
-    .notif-denied-msg {
-      display: none;
-      font-size: 12px;
-      color: #ff6b6b;
-      text-align: center;
-      padding-top: 8px;
-      line-height: 1.4;
+    .overlay.visible { display: flex; }
+    .sheet {
+      width: 100%; max-width: 460px;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      padding: 10px 20px max(28px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 14px;
+      animation: up 0.2s ease-out;
     }
-
-    @supports (padding-bottom: env(safe-area-inset-bottom)) {
-      #main-screen, #login-screen {
-        padding-bottom: max(40px, env(safe-area-inset-bottom));
-      }
-      .settings-sheet {
-        padding-bottom: max(40px, env(safe-area-inset-bottom));
-      }
-    }
+    @keyframes up { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .handle { width: 40px; height: 4px; border-radius: 2px; background: var(--border); margin: 0 auto 6px; }
+    .sheet-title { font-size: 18px; font-weight: 800; text-align: center; }
+    .note { font-size: 13px; color: var(--muted); }
+    .note.bad { color: var(--red); }
   </style>
 </head>
 <body>
 
-  <!-- Login -->
-  <div id="login-screen">
-    <div class="app-icon">🚒</div>
-    <div style="display:flex;flex-direction:column;gap:6px;text-align:center">
-      <div class="app-title">Firefighter Status</div>
-      <div class="app-subtitle">כוננות כיבוי אש</div>
+  <!-- ── Login ── -->
+  <div id="login-screen" class="page">
+    <div class="brand">
+      <div class="brand-mark">🚒</div>
+      <div class="brand-title">כוננות כיבוי אש</div>
+      <div class="card-sub">דיווח זמינות למתנדבים</div>
     </div>
-    <div class="login-card">
-      <div class="login-label">Volunteer ID (e.g. VOL005)</div>
-      <input id="login-input" class="login-input" type="text" placeholder="VOL001"
+    <div class="card login-card">
+      <label class="label" for="login-input">מספר מתנדב</label>
+      <input id="login-input" class="input" type="text" placeholder="VOL005"
         autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
-      <div id="login-error" class="login-error"></div>
-      <button id="login-btn" class="login-btn">Sign In — כניסה</button>
+      <div id="login-error" class="error"></div>
+      <button id="login-btn" class="btn btn-primary">כניסה</button>
     </div>
-    <a href="/dashboard.html" class="manager-link">📋 Manager Dashboard — מפקד</a>
+    <div class="footer"><a href="/dashboard.html" class="link-btn">תצוגת מפקד</a></div>
   </div>
 
-  <!-- Main -->
-  <div id="main-screen">
+  <!-- ── Main ── -->
+  <div id="main-screen" class="page hidden">
 
-    <!-- Top bar -->
-    <div class="top-bar">
-      <div class="volunteer-info">
-        <div id="vol-name" class="volunteer-name"></div>
-        <div id="vol-role" class="volunteer-role"></div>
+    <div class="header">
+      <div>
+        <div id="vol-name" class="who-name"></div>
+        <span id="vol-role" class="role-chip"></span>
       </div>
-      <button class="gear-btn" id="gear-btn" title="Settings">⚙️</button>
+      <button id="gear-btn" class="icon-btn" aria-label="הגדרות">⚙️</button>
     </div>
 
-    <!-- Toggle + last alert + timestamp -->
-    <div class="toggle-area">
-      <div class="status-text">
-        <div class="status-label away" id="status-label">לא זמין</div>
-        <div class="status-sublabel" id="status-sublabel">Not Available</div>
+    <!-- Availability -->
+    <div class="card status-card">
+      <div class="status-head">
+        <div class="card-title">הזמינות שלי</div>
+        <div id="last-updated" class="status-meta"></div>
       </div>
+      <div id="segmented" class="segmented" role="radiogroup" aria-label="זמינות">
+        <button id="btn-available" class="seg-btn available" role="radio">זמין</button>
+        <button id="btn-away" class="seg-btn away" role="radio">לא זמין</button>
+      </div>
+      <div id="toggle-error" class="error"></div>
+    </div>
 
-      <div class="switch-wrap">
-        <div class="switch-side-label active" id="label-away">Away</div>
-        <label class="switch" id="switch-label">
-          <input type="checkbox" id="toggle-input">
-          <div class="switch-track"></div>
-          <div class="switch-thumb" id="switch-thumb">🔴</div>
+    <!-- Last alert -->
+    <div id="last-alert-card" class="card alert-card hidden">
+      <div class="label">🚨 התראה אחרונה</div>
+      <div id="alert-message" class="alert-msg"></div>
+      <div id="alert-meta" class="alert-meta"></div>
+    </div>
+
+    <!-- Friday refresher -->
+    <div id="drill-card" class="card drill-card hidden">
+      <div class="row">
+        <div>
+          <div class="card-title">רענון ופתיחת צירים</div>
+          <div id="drill-date" class="card-sub"></div>
+        </div>
+        <label class="switch" aria-label="רשום אותי לשישי הקרוב">
+          <input type="checkbox" id="drill-toggle">
+          <span class="track"></span><span class="thumb"></span>
         </label>
-        <div class="switch-side-label" id="label-available">Available</div>
       </div>
 
-      <!-- Last alert card -->
-      <div id="last-alert-card">
-        <div class="alert-card-title">🚨 Last Alert</div>
-        <div class="alert-card-message" id="alert-message"></div>
-        <div class="alert-card-meta" id="alert-meta"></div>
+      <div id="drill-goal" class="goal hidden"></div>
+      <div id="drill-sub" class="card-sub"></div>
+      <div id="drill-warn" class="warn hidden">כדי לקבל תזכורת בשישי, הפעל התראות בהגדרות ⚙️</div>
+
+      <div id="drill-actions" class="answer-row hidden">
+        <button id="drill-going" class="answer-btn going">מגיע</button>
+        <button id="drill-not-going" class="answer-btn not-going">לא מגיע</button>
       </div>
 
-      <!-- Friday drill -->
-      <div id="drill-card" class="drill-card">
-        <div class="drill-head">
-          <div class="drill-title">🛠️ אימון שישי · <span id="drill-date"></span></div>
-          <label class="mini-switch" title="Sign me up for the coming Friday">
-            <input type="checkbox" id="drill-toggle">
-            <div class="mini-track"></div>
-            <div class="mini-thumb"></div>
-          </label>
-        </div>
-        <div class="drill-sub" id="drill-sub"></div>
-        <div class="drill-warn" id="drill-warn">🔕 הפעל התראות ב-⚙️ כדי לקבל את התזכורת בשישי</div>
-        <div class="drill-actions" id="drill-actions">
-          <button class="drill-btn going" id="drill-going">✅ מגיע</button>
-          <button class="drill-btn not-going" id="drill-not-going">❌ לא מגיע</button>
-        </div>
-        <div class="drill-last" id="drill-last"></div>
+      <div id="drill-crew" class="crew hidden">
+        <div id="drill-crew-title" class="label"></div>
+        <div id="drill-crew-list" class="crew-list"></div>
       </div>
 
-      <div id="last-updated" class="last-updated"></div>
-      <div id="toggle-error" class="toggle-error"></div>
+      <div id="drill-last" class="last-line"></div>
     </div>
 
-    <!-- Bottom bar -->
-    <div class="bottom-bar">
-      <button id="logout-btn" class="logout-btn">Sign out — יציאה</button>
-      <a href="/dashboard.html" class="dashboard-link">📋 Manager view</a>
+    <div class="footer">
+      <a href="/dashboard.html" class="link-btn">תצוגת מפקד</a>
+      <button id="logout-btn" class="link-btn">יציאה</button>
     </div>
   </div>
 
-  <!-- Settings bottom sheet -->
-  <div class="sheet-overlay" id="settings-overlay">
-    <div class="settings-sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-title">⚙️ Settings — הגדרות</div>
-
-      <div class="setting-row">
-        <div class="setting-info">
-          <div class="setting-label">🔔 Emergency Alerts</div>
-          <div class="setting-sub">קבל התראות חירום על המסך</div>
+  <!-- ── Settings sheet ── -->
+  <div id="settings-overlay" class="overlay">
+    <div class="sheet">
+      <div class="handle"></div>
+      <div class="sheet-title">הגדרות</div>
+      <div class="row">
+        <div>
+          <div class="card-title">התראות חירום</div>
+          <div class="card-sub">התראה על המסך כשיש אירוע או רענון</div>
         </div>
-        <label class="mini-switch">
+        <label class="switch" aria-label="התראות חירום">
           <input type="checkbox" id="notif-toggle">
-          <div class="mini-track"></div>
-          <div class="mini-thumb"></div>
+          <span class="track"></span><span class="thumb"></span>
         </label>
       </div>
-
-      <div class="notif-status-text" id="notif-status-text"></div>
-      <div class="notif-denied-msg" id="notif-denied-msg">
-        Notifications are blocked in your browser.<br>
-        To enable: go to your browser settings → Site permissions → Notifications → allow this site.
+      <div id="notif-status-text" class="note"></div>
+      <div id="notif-denied-msg" class="note bad hidden">
+        ההתראות חסומות בדפדפן. כדי לאפשר: הגדרות הדפדפן ← הרשאות אתר ← התראות ← אפשר לאתר הזה.
       </div>
     </div>
   </div>
@@ -573,63 +350,54 @@
 
     const VAPID_PUBLIC_KEY = '__VAPID_PUBLIC_KEY__';
 
-    const loginScreen     = document.getElementById('login-screen');
-    const mainScreen      = document.getElementById('main-screen');
-    const loginInput      = document.getElementById('login-input');
-    const loginBtn        = document.getElementById('login-btn');
-    const loginError      = document.getElementById('login-error');
-    const volName         = document.getElementById('vol-name');
-    const volRole         = document.getElementById('vol-role');
-    const toggleInput     = document.getElementById('toggle-input');
-    const switchLabel     = document.getElementById('switch-label');
-    const switchThumb     = document.getElementById('switch-thumb');
-    const statusLabel     = document.getElementById('status-label');
-    const statusSublabel  = document.getElementById('status-sublabel');
-    const labelAway       = document.getElementById('label-away');
-    const labelAvailable  = document.getElementById('label-available');
-    const lastUpdated     = document.getElementById('last-updated');
-    const toggleError     = document.getElementById('toggle-error');
-    const logoutBtn       = document.getElementById('logout-btn');
-    const gearBtn         = document.getElementById('gear-btn');
-    const settingsOverlay = document.getElementById('settings-overlay');
-    const notifToggle     = document.getElementById('notif-toggle');
-    const notifStatusText = document.getElementById('notif-status-text');
-    const notifDeniedMsg  = document.getElementById('notif-denied-msg');
-    const lastAlertCard   = document.getElementById('last-alert-card');
-    const alertMessage    = document.getElementById('alert-message');
-    const alertMeta       = document.getElementById('alert-meta');
-    const drillCard       = document.getElementById('drill-card');
-    const drillDate       = document.getElementById('drill-date');
-    const drillToggle     = document.getElementById('drill-toggle');
-    const drillSub        = document.getElementById('drill-sub');
-    const drillWarn       = document.getElementById('drill-warn');
-    const drillActions    = document.getElementById('drill-actions');
-    const drillGoingBtn   = document.getElementById('drill-going');
-    const drillNotGoingBtn= document.getElementById('drill-not-going');
-    const drillLast       = document.getElementById('drill-last');
+    const $ = id => document.getElementById(id);
+    const loginScreen = $('login-screen'), mainScreen = $('main-screen');
+    const loginInput = $('login-input'), loginBtn = $('login-btn'), loginError = $('login-error');
+    const volName = $('vol-name'), volRole = $('vol-role');
+    const segmented = $('segmented'), btnAvailable = $('btn-available'), btnAway = $('btn-away');
+    const lastUpdated = $('last-updated'), toggleError = $('toggle-error');
+    const lastAlertCard = $('last-alert-card'), alertMessage = $('alert-message'), alertMeta = $('alert-meta');
+    const settingsOverlay = $('settings-overlay'), notifToggle = $('notif-toggle');
+    const notifStatusText = $('notif-status-text'), notifDeniedMsg = $('notif-denied-msg');
+    const drillCard = $('drill-card'), drillDate = $('drill-date'), drillToggle = $('drill-toggle');
+    const drillGoal = $('drill-goal'), drillSub = $('drill-sub'), drillWarn = $('drill-warn');
+    const drillActions = $('drill-actions'), drillGoingBtn = $('drill-going'), drillNotGoingBtn = $('drill-not-going');
+    const drillCrew = $('drill-crew'), drillCrewTitle = $('drill-crew-title'), drillCrewList = $('drill-crew-list');
+    const drillLast = $('drill-last');
 
-    const ROLE_HE = {
-      'Fire Truck Driver': 'נהג כבאית',
-      'Firefighter': 'כבאי',
-      'Paramedic': 'מגיש עזרה ראשונה',
-    };
+    const ROLE_HE   = { 'Fire Truck Driver': 'נהג כבאית', 'Firefighter': 'כבאי', 'Paramedic': 'מגיש עזרה ראשונה' };
+    const ROLE_SHORT = { 'Fire Truck Driver': 'נהג', 'Firefighter': 'כבאי', 'Paramedic': 'מע״ר' };
 
+    const show = (el, on = true) => el.classList.toggle('hidden', !on);
+
+    // ── Formatting ────────────────────────────────────────────────────────────
     function urlBase64ToUint8Array(base64String) {
       const padding = '='.repeat((4 - base64String.length % 4) % 4);
       const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
       return Uint8Array.from([...atob(base64)].map(c => c.charCodeAt(0)));
     }
 
-    function formatTime(iso) {
+    function whenText(iso) {
       if (!iso) return '';
       const d = new Date(iso);
-      return `עודכן: ${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`;
+      if (isNaN(d)) return '';
+      const time = d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+      const today = new Date();
+      const yesterday = new Date(Date.now() - 86400000);
+      if (d.toDateString() === today.toDateString()) return `היום ${time}`;
+      if (d.toDateString() === yesterday.toDateString()) return `אתמול ${time}`;
+      return `${d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} ${time}`;
     }
 
-    function formatAlertTime(iso) {
+    function shortDate(iso) {
       if (!iso) return '';
-      const d = new Date(iso);
-      return `${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`;
+      const [, m, d] = iso.split('-');
+      return `${+d}.${+m}`;
+    }
+
+    function agoText(days) {
+      if (days === null || days === undefined) return null;
+      return days === 0 ? 'היום' : days === 1 ? 'אתמול' : `לפני ${days} ימים`;
     }
 
     // ── Last alert ────────────────────────────────────────────────────────────
@@ -638,10 +406,10 @@
         const res = await fetch('/api/last-alert');
         if (!res.ok) return;
         const { alert } = await res.json();
-        if (!alert) return;
+        if (!alert) return show(lastAlertCard, false);
         alertMessage.textContent = alert.message;
-        alertMeta.textContent = `${alert.sent_by} · ${formatAlertTime(alert.timestamp)}`;
-        lastAlertCard.style.display = 'flex';
+        alertMeta.textContent = `${alert.sent_by} · ${whenText(alert.timestamp)}`;
+        show(lastAlertCard);
       } catch (_) {}
     }
 
@@ -665,79 +433,30 @@
       }
     }
 
-    // ── Notification settings ─────────────────────────────────────────────────
+    // ── Notifications (settings) ──────────────────────────────────────────────
+    async function hasPushSubscription() {
+      if (!swRegistration || !('Notification' in window) || Notification.permission !== 'granted') return false;
+      return !!(await swRegistration.pushManager.getSubscription());
+    }
+
     async function syncNotifToggle() {
       if (!('Notification' in window) || !swRegistration) {
         notifToggle.disabled = true;
-        notifStatusText.textContent = 'Push notifications not supported on this device.';
+        notifStatusText.textContent = 'המכשיר לא תומך בהתראות. באייפון: הוסף את האפליקציה למסך הבית ופתח משם.';
         return;
       }
-
-      const permission = Notification.permission;
-
-      if (permission === 'denied') {
+      if (Notification.permission === 'denied') {
         notifToggle.checked = false;
         notifToggle.disabled = true;
-        notifDeniedMsg.style.display = 'block';
+        show(notifDeniedMsg);
         notifStatusText.textContent = '';
         return;
       }
-
-      notifDeniedMsg.style.display = 'none';
-      const existing = await swRegistration.pushManager.getSubscription();
-      notifToggle.checked = !!existing && permission === 'granted';
+      show(notifDeniedMsg, false);
+      notifToggle.checked = await hasPushSubscription();
       notifToggle.disabled = false;
-      notifStatusText.textContent = notifToggle.checked
-        ? '✅ You will receive emergency alerts'
-        : 'Enable to receive emergency push alerts';
+      notifStatusText.textContent = notifToggle.checked ? '✅ ההתראות פעילות במכשיר הזה' : 'ההתראות כבויות במכשיר הזה';
     }
-
-    notifToggle.addEventListener('change', async () => {
-      if (notifToggle.checked) {
-        // Subscribe
-        try {
-          const permission = await Notification.requestPermission();
-          if (permission !== 'granted') {
-            notifToggle.checked = false;
-            await syncNotifToggle();
-            return;
-          }
-          const subscription = await swRegistration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-          });
-          const device = navigator.userAgent.slice(0, 80);
-          await fetch('/api/subscribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, subscription: subscription.toJSON(), device }),
-          });
-          notifStatusText.textContent = '✅ You will receive emergency alerts';
-          if (volunteer) renderDrill(volunteer.drill);
-        } catch (err) {
-          notifToggle.checked = false;
-          notifStatusText.textContent = 'Failed to enable notifications.';
-        }
-      } else {
-        // Unsubscribe
-        try {
-          await unsubscribeThisDevice();
-          notifStatusText.textContent = 'Notifications disabled.';
-        } catch (err) {
-          notifStatusText.textContent = 'Failed to disable notifications.';
-        }
-      }
-    });
-
-    // Open / close settings sheet
-    gearBtn.addEventListener('click', async () => {
-      settingsOverlay.classList.add('visible');
-      await syncNotifToggle();
-    });
-
-    settingsOverlay.addEventListener('click', e => {
-      if (e.target === settingsOverlay) settingsOverlay.classList.remove('visible');
-    });
 
     async function unsubscribeThisDevice() {
       if (!swRegistration || !volunteer) return;
@@ -752,50 +471,152 @@
       });
     }
 
-    // ── Friday drill ──────────────────────────────────────────────────────────
-    function shortDate(iso) {
-      if (!iso) return '';
-      const [y, m, d] = iso.split('-');
-      return `${+d}.${+m}`;
+    notifToggle.addEventListener('change', async () => {
+      notifToggle.disabled = true;
+      try {
+        if (notifToggle.checked) {
+          const permission = await Notification.requestPermission();
+          if (permission !== 'granted') return;
+          const subscription = await swRegistration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          });
+          const res = await fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              volunteer_id: volunteer.volunteer_id,
+              subscription: subscription.toJSON(),
+              device: navigator.userAgent.slice(0, 80),
+            }),
+          });
+          if (!res.ok) throw new Error();
+        } else {
+          await unsubscribeThisDevice();
+        }
+      } catch (_) {
+        notifStatusText.textContent = 'הפעולה נכשלה. נסה שוב.';
+      } finally {
+        await syncNotifToggle();
+        if (volunteer) renderDrill(volunteer.drill);
+      }
+    });
+
+    $('gear-btn').addEventListener('click', async () => {
+      settingsOverlay.classList.add('visible');
+      await syncNotifToggle();
+    });
+    settingsOverlay.addEventListener('click', e => {
+      if (e.target === settingsOverlay) settingsOverlay.classList.remove('visible');
+    });
+
+    // ── Availability ──────────────────────────────────────────────────────────
+    function renderStatus(status) {
+      const available = status === 'Available';
+      btnAvailable.classList.toggle('active', available);
+      btnAway.classList.toggle('active', !available);
+      btnAvailable.setAttribute('aria-checked', available);
+      btnAway.setAttribute('aria-checked', !available);
     }
 
-    async function hasPushSubscription() {
-      if (!swRegistration || !('Notification' in window) || Notification.permission !== 'granted') return false;
-      return !!(await swRegistration.pushManager.getSubscription());
+    async function updateStatus(newStatus) {
+      if (!volunteer || isUpdating || volunteer.current_status === newStatus) return;
+      isUpdating = true;
+      toggleError.textContent = '';
+      renderStatus(newStatus);                 // optimistic
+      segmented.classList.add('loading');
+      try {
+        const res = await fetch('/api/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, new_status: newStatus }),
+        });
+        if (!res.ok) throw new Error('העדכון נכשל. נסה שוב.');
+        volunteer = (await res.json()).volunteer;
+        lastUpdated.textContent = whenText(volunteer.last_updated);
+      } catch (err) {
+        toggleError.textContent = err.message;
+      } finally {
+        renderStatus(volunteer.current_status);
+        segmented.classList.remove('loading');
+        isUpdating = false;
+      }
     }
 
+    btnAvailable.addEventListener('click', () => updateStatus('Available'));
+    btnAway.addEventListener('click', () => updateStatus('Away'));
+
+    // ── Friday refresher ──────────────────────────────────────────────────────
     async function renderDrill(drill) {
-      if (!drill) { drillCard.style.display = 'none'; return; }
-      drillCard.style.display = 'flex';
-      drillDate.textContent = drill.is_today ? `היום (${shortDate(drill.date)})` : shortDate(drill.date);
+      if (!drill) return show(drillCard, false);
+      show(drillCard);
+      drillDate.textContent = drill.is_today ? `היום, שישי ${shortDate(drill.date)}` : `שישי ${shortDate(drill.date)}`;
       drillToggle.checked = drill.signed_up;
 
       if (drill.is_today) {
         drillSub.textContent = drill.response
-          ? `תשובתך: ${drill.response === 'Going' ? 'מגיע ✅' : 'לא מגיע ❌'} · אפשר לשנות`
-          : 'האימון היום. מגיע?';
+          ? 'אפשר לשנות את התשובה עד סוף הבוקר'
+          : 'הרענון היום. מגיע?';
       } else {
         drillSub.textContent = drill.signed_up
-          ? `✅ רשום · תזכורת תגיע בשישי ב-${drill.push_time}`
-          : 'רשום אותי לשישי הקרוב · Sign me up';
+          ? `✅ אתה רשום. תזכורת תגיע בשישי ב-${drill.push_time}`
+          : 'רשום אותי לשישי הקרוב';
       }
 
-      drillActions.style.display = drill.is_today ? 'flex' : 'none';
+      show(drillActions, drill.is_today);
       drillGoingBtn.classList.toggle('selected', drill.response === 'Going');
       drillNotGoingBtn.classList.toggle('selected', drill.response === 'Not going');
 
-      const d = drill.days_since_training;
-      drillLast.classList.toggle('stale', d !== null && d > 21);
-      if (d === null) drillLast.textContent = 'אימון אחרון: עוד לא נרשם';
-      else {
-        drillLast.innerHTML = '';
-        drillLast.append('אימון אחרון: ');
-        const b = document.createElement('b');
-        b.textContent = d === 0 ? 'היום' : d === 1 ? 'אתמול' : `לפני ${d} ימים`;
-        drillLast.append(b, ` (${shortDate(drill.last_training)})`);
-      }
+      const ago = agoText(drill.days_since_training);
+      drillLast.classList.toggle('stale', drill.days_since_training === null || drill.days_since_training > 21);
+      drillLast.textContent = 'רענון אחרון: ';
+      const b = document.createElement('b');
+      b.textContent = ago ? `${ago} (${shortDate(drill.last_training)})` : 'עוד לא נרשם';
+      drillLast.append(b);
 
-      drillWarn.style.display = drill.signed_up && !drill.is_today && !(await hasPushSubscription()) ? 'block' : 'none';
+      show(drillWarn, drill.signed_up && !drill.is_today && !(await hasPushSubscription()));
+      loadDrillCrew();
+    }
+
+    // Goal from the commander + who else is coming, with their role
+    let crewRequest = 0;
+    async function loadDrillCrew() {
+      if (!volunteer) return;
+      const req = ++crewRequest;
+      try {
+        const res = await fetch('/api/training/summary');
+        if (!res.ok || req !== crewRequest || !volunteer) return;
+        const t = await res.json();
+
+        drillGoal.textContent = '';
+        if (t.goal) {
+          const l = document.createElement('span');
+          l.className = 'label';
+          l.textContent = '🎯 מטרת הרענון';
+          drillGoal.append(l, t.goal);
+        }
+        show(drillGoal, !!t.goal);
+
+        const me = volunteer.volunteer_id.toLowerCase();
+        const iAmIn = volunteer.drill && volunteer.drill.signed_up && volunteer.drill.response !== 'Not going';
+        const crew = t.roster.filter(r =>
+          r.signed_up && r.response !== 'Not going' && r.volunteer_id.toLowerCase() !== me);
+
+        show(drillCrew, iAmIn || t.is_today);
+        drillCrewTitle.textContent = crew.length
+          ? `${iAmIn ? 'איתך ברענון' : 'נרשמו'} (${crew.length})`
+          : 'עוד אין נרשמים נוספים';
+        drillCrewList.textContent = '';
+        for (const r of crew) {
+          const chip = document.createElement('span');
+          chip.className = 'chip' + (r.response === 'Going' ? ' going' : '');
+          const role = document.createElement('span');
+          role.className = 'chip-role';
+          role.textContent = ` · ${ROLE_SHORT[r.role] || r.role}`;
+          chip.append(`${r.response === 'Going' ? '✓ ' : ''}${r.full_name}`, role);
+          drillCrewList.append(chip);
+        }
+      } catch (_) {}
     }
 
     async function postDrill(url, body) {
@@ -805,7 +626,7 @@
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'עדכון נכשל. נסה שוב.');
+      if (!res.ok) throw new Error(data.error || 'העדכון נכשל. נסה שוב.');
       volunteer = data.volunteer;
       renderDrill(volunteer.drill);
     }
@@ -840,78 +661,37 @@
     drillGoingBtn.addEventListener('click', () => respondDrill('Going'));
     drillNotGoingBtn.addEventListener('click', () => respondDrill('Not going'));
 
+    // ── Login / logout ────────────────────────────────────────────────────────
+    function render(vol) {
+      volName.textContent = vol.full_name;
+      volRole.textContent = ROLE_HE[vol.role] || vol.role;
+      renderStatus(vol.current_status);
+      lastUpdated.textContent = whenText(vol.last_updated);
+      renderDrill(vol.drill);
+    }
+
     async function refreshVolunteer() {
       if (!volunteer) return;
       try {
         const res = await fetch(`/api/volunteer/${encodeURIComponent(volunteer.volunteer_id)}`);
         if (!res.ok) return;
         volunteer = await res.json();
-        renderSwitch(volunteer.current_status);
-        lastUpdated.textContent = formatTime(volunteer.last_updated);
-        renderDrill(volunteer.drill);
+        render(volunteer);
       } catch (_) {}
     }
 
-    // Coming back to the app (e.g. after tapping a notification button) → show fresh data
+    // Coming back to the app (e.g. after tapping a notification button) → fresh data
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { refreshVolunteer(); loadLastAlert(); }
+      if (document.visibilityState === 'visible' && volunteer) { refreshVolunteer(); loadLastAlert(); }
     });
 
-    // ── Toggle switch ─────────────────────────────────────────────────────────
-    function renderSwitch(status) {
-      const isAvailable = status === 'Available';
-      toggleInput.checked        = isAvailable;
-      switchThumb.textContent    = isAvailable ? '🟢' : '🔴';
-      statusLabel.textContent    = isAvailable ? 'זמין' : 'לא זמין';
-      statusSublabel.textContent = isAvailable ? 'Available' : 'Not Available';
-      statusLabel.className      = 'status-label ' + (isAvailable ? 'available' : 'away');
-      labelAway.className        = 'switch-side-label' + (isAvailable ? '' : ' active');
-      labelAvailable.className   = 'switch-side-label' + (isAvailable ? ' active' : '');
-    }
-
-    async function updateStatus(newStatus) {
-      if (!volunteer || isUpdating) return;
-      isUpdating = true;
-      toggleError.textContent = '';
-      switchLabel.classList.add('loading');
-      try {
-        const res = await fetch('/api/status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, new_status: newStatus }),
-        });
-        if (!res.ok) throw new Error('עדכון נכשל. נסה שוב.');
-        const data = await res.json();
-        volunteer = data.volunteer;
-        renderSwitch(volunteer.current_status);
-        lastUpdated.textContent = formatTime(volunteer.last_updated);
-        renderDrill(volunteer.drill);
-      } catch (err) {
-        renderSwitch(volunteer.current_status);
-        toggleError.textContent = err.message;
-      } finally {
-        switchLabel.classList.remove('loading');
-        isUpdating = false;
-      }
-    }
-
-    toggleInput.addEventListener('change', async () => {
-      if (!volunteer || isUpdating) { toggleInput.checked = !toggleInput.checked; return; }
-      await updateStatus(toggleInput.checked ? 'Available' : 'Away');
-    });
-
-    // ── Login / logout ────────────────────────────────────────────────────────
     function showMain(vol) {
       volunteer = vol;
-      volName.textContent = vol.full_name;
-      volRole.textContent = ROLE_HE[vol.role] || vol.role;
-      renderSwitch(vol.current_status);
-      lastUpdated.textContent = formatTime(vol.last_updated);
-      loginScreen.style.display = 'none';
-      mainScreen.style.display  = 'flex';
+      render(vol);
+      show(loginScreen, false);
+      show(mainScreen);
       localStorage.setItem('volunteer_id', vol.volunteer_id);
       loadLastAlert();
-      renderDrill(vol.drill);
       if (new URLSearchParams(location.search).has('drill')) {
         drillCard.classList.add('highlight');
         drillCard.scrollIntoView({ block: 'center' });
@@ -922,11 +702,11 @@
     function showLogin() {
       volunteer = null;
       localStorage.removeItem('volunteer_id');
-      mainScreen.style.display  = 'none';
-      loginScreen.style.display = 'flex';
+      show(mainScreen, false);
+      show(loginScreen);
       loginInput.value = '';
       loginError.textContent = '';
-      lastAlertCard.style.display = 'none';
+      show(lastAlertCard, false);
     }
 
     async function doLogin(id) {
@@ -935,25 +715,25 @@
       loginBtn.textContent = 'מתחבר…';
       try {
         const res = await fetch(`/api/volunteer/${encodeURIComponent(id.trim())}`);
-        if (res.status === 404) throw new Error('מספר מזהה לא נמצא. בדוק שוב.');
+        if (res.status === 404) throw new Error('מספר המתנדב לא נמצא. בדוק ונסה שוב.');
         if (!res.ok) throw new Error('שגיאת שרת. נסה שוב.');
         showMain(await res.json());
       } catch (err) {
         loginError.textContent = err.message;
       } finally {
         loginBtn.disabled = false;
-        loginBtn.textContent = 'Sign In — כניסה';
+        loginBtn.textContent = 'כניסה';
       }
     }
 
     loginBtn.addEventListener('click', () => {
       const val = loginInput.value.trim();
-      if (!val) { loginError.textContent = 'נא להזין מספר מזהה.'; return; }
+      if (!val) { loginError.textContent = 'נא להזין מספר מתנדב.'; return; }
       doLogin(val);
     });
-
     loginInput.addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click(); });
-    logoutBtn.addEventListener('click', async () => {
+
+    $('logout-btn').addEventListener('click', async () => {
       try { await unsubscribeThisDevice(); } catch (_) {}
       showLogin();
     });
@@ -963,13 +743,12 @@
 
     (async () => {
       const saved = localStorage.getItem('volunteer_id');
-      if (saved) {
-        try {
-          const res = await fetch(`/api/volunteer/${encodeURIComponent(saved)}`);
-          if (res.ok) { showMain(await res.json()); return; }
-        } catch (_) {}
-        localStorage.removeItem('volunteer_id');
-      }
+      if (!saved) return;
+      try {
+        const res = await fetch(`/api/volunteer/${encodeURIComponent(saved)}`);
+        if (res.ok) return showMain(await res.json());
+      } catch (_) {}
+      localStorage.removeItem('volunteer_id');
     })();
   </script>
 </body>
