@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#e63946">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="כוננות">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.svg">
+  <title>כוננות — Firefighter Status</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* ── Login ───────────────────────────────────── */
+    #login-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 32px 24px;
+      gap: 24px;
+    }
+
+    .app-icon { font-size: 64px; line-height: 1; }
+    .app-title { font-size: 22px; font-weight: 700; text-align: center; }
+    .app-subtitle { font-size: 14px; color: rgba(255,255,255,0.5); text-align: center; }
+
+    .login-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 20px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .login-label { font-size: 13px; color: rgba(255,255,255,0.6); font-weight: 500; }
+
+    .login-input {
+      width: 100%;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .login-input::placeholder { color: rgba(255,255,255,0.25); font-weight: 400; letter-spacing: 0; }
+    .login-input:focus { border-color: rgba(255,255,255,0.45); }
+
+    .login-btn {
+      width: 100%;
+      padding: 17px;
+      border-radius: 14px;
+      border: none;
+      background: #e63946;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .login-btn:active { opacity: 0.85; transform: scale(0.98); }
+    .login-btn:disabled { opacity: 0.5; }
+    .login-error { font-size: 13px; color: #ff6b6b; text-align: center; min-height: 18px; }
+
+    .manager-link {
+      font-size: 13px;
+      color: rgba(255,255,255,0.3);
+      text-decoration: none;
+      padding: 4px;
+    }
+
+    /* ── Main screen ─────────────────────────────── */
+    #main-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      padding: 52px 24px 40px;
+    }
+
+    /* Top bar: name + gear icon */
+    .top-bar {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      position: relative;
+    }
+
+    .volunteer-info {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .volunteer-name { font-size: 28px; font-weight: 700; direction: rtl; }
+    .volunteer-role { font-size: 15px; color: rgba(255,255,255,0.5); font-weight: 500; }
+
+    .gear-btn {
+      position: absolute;
+      right: 0;
+      top: 0;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.6);
+      font-size: 18px;
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .gear-btn:active { background: rgba(255,255,255,0.16); }
+
+    /* ── Toggle area ─────────────────────────────── */
+    .toggle-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      flex: 1;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .status-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 72px;
+      justify-content: center;
+    }
+
+    .status-label {
+      font-size: 36px;
+      font-weight: 900;
+      transition: color 0.4s;
+      line-height: 1;
+    }
+
+    .status-label.available { color: #2ecc71; }
+    .status-label.away      { color: #e63946; }
+
+    .status-sublabel { font-size: 16px; color: rgba(255,255,255,0.4); line-height: 1; }
+
+    .switch-wrap { display: flex; align-items: center; gap: 20px; }
+
+    .switch-side-label {
+      font-size: 14px; font-weight: 700;
+      color: rgba(255,255,255,0.25);
+      transition: color 0.3s;
+      width: 64px; text-align: center;
+    }
+
+    .switch-side-label.active { color: #fff; }
+
+    .switch {
+      position: relative;
+      width: 110px; height: 60px;
+      cursor: pointer; flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .switch-track {
+      position: absolute; inset: 0;
+      border-radius: 60px;
+      background: #e63946;
+      transition: background 0.4s;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.35);
+    }
+
+    .switch input:checked + .switch-track { background: #2ecc71; }
+
+    .switch-thumb {
+      position: absolute;
+      top: 6px; left: 6px;
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      pointer-events: none;
+    }
+
+    .switch input:checked ~ .switch-thumb { transform: translateX(50px); }
+    .switch.loading { pointer-events: none; opacity: 0.6; }
+
+    .switch.loading .switch-thumb::after {
+      content: '';
+      position: absolute; inset: 4px;
+      border-radius: 50%;
+      border: 3px solid rgba(0,0,0,0.15);
+      border-top-color: #333;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Last alert card ─────────────────────────── */
+    #last-alert-card {
+      display: none;
+      background: rgba(230,57,70,0.1);
+      border: 1px solid rgba(230,57,70,0.25);
+      border-radius: 14px;
+      padding: 12px 16px;
+      width: 100%;
+      max-width: 340px;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .alert-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(230,57,70,0.8);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .alert-card-message {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      direction: rtl;
+    }
+
+    .alert-card-meta {
+      font-size: 11px;
+      color: rgba(255,255,255,0.35);
+    }
+
+    .last-updated { font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; }
+    .toggle-error { font-size: 13px; color: #ff6b6b; text-align: center; min-height: 18px; }
+
+    /* ── Bottom bar ──────────────────────────────── */
+    .bottom-bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .logout-btn {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.4);
+      font-size: 13px;
+      padding: 10px 28px;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    .logout-btn:active { opacity: 0.6; }
+
+    .dashboard-link {
+      font-size: 12px;
+      color: rgba(255,255,255,0.2);
+      text-decoration: none;
+      padding: 4px 12px;
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    /* ── Settings bottom sheet ───────────────────── */
+    .sheet-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-overlay.visible { display: flex; }
+
+    .settings-sheet {
+      background: #16213e;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px 24px 0 0;
+      padding: 12px 24px 40px;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      animation: slideUp 0.25s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .sheet-handle {
+      width: 36px; height: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      gap: 16px;
+    }
+
+    .setting-row:last-of-type { border-bottom: none; }
+
+    .setting-info { display: flex; flex-direction: column; gap: 3px; }
+    .setting-label { font-size: 16px; font-weight: 600; }
+    .setting-sub { font-size: 12px; color: rgba(255,255,255,0.4); }
+
+    /* Mini toggle for settings */
+    .mini-switch {
+      position: relative;
+      width: 52px; height: 30px;
+      cursor: pointer; flex-shrink: 0;
+    }
+
+    .mini-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+    .mini-track {
+      position: absolute; inset: 0;
+      border-radius: 30px;
+      background: rgba(255,255,255,0.15);
+      transition: background 0.3s;
+    }
+
+    .mini-switch input:checked + .mini-track { background: #2ecc71; }
+
+    .mini-thumb {
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.3s cubic-bezier(0.34,1.4,0.64,1);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      pointer-events: none;
+    }
+
+    .mini-switch input:checked ~ .mini-thumb { transform: translateX(22px); }
+
+    .notif-status-text {
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      text-align: center;
+      padding-top: 8px;
+    }
+
+    .notif-denied-msg {
+      display: none;
+      font-size: 12px;
+      color: #ff6b6b;
+      text-align: center;
+      padding-top: 8px;
+      line-height: 1.4;
+    }
+
+    @supports (padding-bottom: env(safe-area-inset-bottom)) {
+      #main-screen, #login-screen {
+        padding-bottom: max(40px, env(safe-area-inset-bottom));
+      }
+      .settings-sheet {
+        padding-bottom: max(40px, env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login -->
+  <div id="login-screen">
+    <div class="app-icon">🚒</div>
+    <div style="display:flex;flex-direction:column;gap:6px;text-align:center">
+      <div class="app-title">Firefighter Status</div>
+      <div class="app-subtitle">כוננות כיבוי אש</div>
+    </div>
+    <div class="login-card">
+      <div class="login-label">Volunteer ID (e.g. VOL005)</div>
+      <input id="login-input" class="login-input" type="text" placeholder="VOL001"
+        autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+      <div id="login-error" class="login-error"></div>
+      <button id="login-btn" class="login-btn">Sign In — כניסה</button>
+    </div>
+    <a href="/dashboard.html" class="manager-link">📋 Manager Dashboard — מפקד</a>
+  </div>
+
+  <!-- Main -->
+  <div id="main-screen">
+
+    <!-- Top bar -->
+    <div class="top-bar">
+      <div class="volunteer-info">
+        <div id="vol-name" class="volunteer-name"></div>
+        <div id="vol-role" class="volunteer-role"></div>
+      </div>
+      <button class="gear-btn" id="gear-btn" title="Settings">⚙️</button>
+    </div>
+
+    <!-- Toggle + last alert + timestamp -->
+    <div class="toggle-area">
+      <div class="status-text">
+        <div class="status-label away" id="status-label">לא זמין</div>
+        <div class="status-sublabel" id="status-sublabel">Not Available</div>
+      </div>
+
+      <div class="switch-wrap">
+        <div class="switch-side-label active" id="label-away">Away</div>
+        <label class="switch" id="switch-label">
+          <input type="checkbox" id="toggle-input">
+          <div class="switch-track"></div>
+          <div class="switch-thumb" id="switch-thumb">🔴</div>
+        </label>
+        <div class="switch-side-label" id="label-available">Available</div>
+      </div>
+
+      <!-- Last alert card -->
+      <div id="last-alert-card">
+        <div class="alert-card-title">🚨 Last Alert</div>
+        <div class="alert-card-message" id="alert-message"></div>
+        <div class="alert-card-meta" id="alert-meta"></div>
+      </div>
+
+      <div id="last-updated" class="last-updated"></div>
+      <div id="toggle-error" class="toggle-error"></div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="bottom-bar">
+      <button id="logout-btn" class="logout-btn">Sign out — יציאה</button>
+      <a href="/dashboard.html" class="dashboard-link">📋 Manager view</a>
+    </div>
+  </div>
+
+  <!-- Settings bottom sheet -->
+  <div class="sheet-overlay" id="settings-overlay">
+    <div class="settings-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">⚙️ Settings — הגדרות</div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-label">🔔 Emergency Alerts</div>
+          <div class="setting-sub">קבל התראות חירום על המסך</div>
+        </div>
+        <label class="mini-switch">
+          <input type="checkbox" id="notif-toggle">
+          <div class="mini-track"></div>
+          <div class="mini-thumb"></div>
+        </label>
+      </div>
+
+      <div class="notif-status-text" id="notif-status-text"></div>
+      <div class="notif-denied-msg" id="notif-denied-msg">
+        Notifications are blocked in your browser.<br>
+        To enable: go to your browser settings → Site permissions → Notifications → allow this site.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let volunteer = null;
+    let isUpdating = false;
+    let swRegistration = null;
+
+    const VAPID_PUBLIC_KEY = '__VAPID_PUBLIC_KEY__';
+
+    const loginScreen     = document.getElementById('login-screen');
+    const mainScreen      = document.getElementById('main-screen');
+    const loginInput      = document.getElementById('login-input');
+    const loginBtn        = document.getElementById('login-btn');
+    const loginError      = document.getElementById('login-error');
+    const volName         = document.getElementById('vol-name');
+    const volRole         = document.getElementById('vol-role');
+    const toggleInput     = document.getElementById('toggle-input');
+    const switchLabel     = document.getElementById('switch-label');
+    const switchThumb     = document.getElementById('switch-thumb');
+    const statusLabel     = document.getElementById('status-label');
+    const statusSublabel  = document.getElementById('status-sublabel');
+    const labelAway       = document.getElementById('label-away');
+    const labelAvailable  = document.getElementById('label-available');
+    const lastUpdated     = document.getElementById('last-updated');
+    const toggleError     = document.getElementById('toggle-error');
+    const logoutBtn       = document.getElementById('logout-btn');
+    const gearBtn         = document.getElementById('gear-btn');
+    const settingsOverlay = document.getElementById('settings-overlay');
+    const notifToggle     = document.getElementById('notif-toggle');
+    const notifStatusText = document.getElementById('notif-status-text');
+    const notifDeniedMsg  = document.getElementById('notif-denied-msg');
+    const lastAlertCard   = document.getElementById('last-alert-card');
+    const alertMessage    = document.getElementById('alert-message');
+    const alertMeta       = document.getElementById('alert-meta');
+
+    const ROLE_HE = {
+      'Fire Truck Driver': 'נהג כבאית',
+      'Firefighter': 'כבאי',
+      'Paramedic': 'מגיש עזרה ראשונה',
+    };
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      return Uint8Array.from([...atob(base64)].map(c => c.charCodeAt(0)));
+    }
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return `עודכן: ${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function formatAlertTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return `${d.toLocaleDateString('he-IL')} ${d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    // ── Last alert ────────────────────────────────────────────────────────────
+    async function loadLastAlert() {
+      try {
+        const res = await fetch('/api/last-alert');
+        if (!res.ok) return;
+        const { alert } = await res.json();
+        if (!alert) return;
+        alertMessage.textContent = alert.message;
+        alertMeta.textContent = `${alert.sent_by} · ${formatAlertTime(alert.timestamp)}`;
+        lastAlertCard.style.display = 'flex';
+      } catch (_) {}
+    }
+
+    // ── Service worker ────────────────────────────────────────────────────────
+    async function registerServiceWorker() {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      try {
+        swRegistration = await navigator.serviceWorker.register('/sw.js');
+        navigator.serviceWorker.addEventListener('message', async event => {
+          if (event.data?.type === 'RECRUIT_ACTION' && volunteer) {
+            await updateStatus(event.data.action === 'available' ? 'Available' : 'Away');
+          }
+        });
+      } catch (err) {
+        console.warn('SW registration failed:', err);
+      }
+    }
+
+    // ── Notification settings ─────────────────────────────────────────────────
+    async function syncNotifToggle() {
+      if (!('Notification' in window) || !swRegistration) {
+        notifToggle.disabled = true;
+        notifStatusText.textContent = 'Push notifications not supported on this device.';
+        return;
+      }
+
+      const permission = Notification.permission;
+
+      if (permission === 'denied') {
+        notifToggle.checked = false;
+        notifToggle.disabled = true;
+        notifDeniedMsg.style.display = 'block';
+        notifStatusText.textContent = '';
+        return;
+      }
+
+      notifDeniedMsg.style.display = 'none';
+      const existing = await swRegistration.pushManager.getSubscription();
+      notifToggle.checked = !!existing && permission === 'granted';
+      notifToggle.disabled = false;
+      notifStatusText.textContent = notifToggle.checked
+        ? '✅ You will receive emergency alerts'
+        : 'Enable to receive emergency push alerts';
+    }
+
+    notifToggle.addEventListener('change', async () => {
+      if (notifToggle.checked) {
+        // Subscribe
+        try {
+          const permission = await Notification.requestPermission();
+          if (permission !== 'granted') {
+            notifToggle.checked = false;
+            await syncNotifToggle();
+            return;
+          }
+          const subscription = await swRegistration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+          });
+          const device = navigator.userAgent.slice(0, 80);
+          await fetch('/api/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, subscription: subscription.toJSON(), device }),
+          });
+          notifStatusText.textContent = '✅ You will receive emergency alerts';
+        } catch (err) {
+          notifToggle.checked = false;
+          notifStatusText.textContent = 'Failed to enable notifications.';
+        }
+      } else {
+        // Unsubscribe
+        try {
+          const existing = await swRegistration.pushManager.getSubscription();
+          if (existing) await existing.unsubscribe();
+          await fetch('/api/unsubscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ volunteer_id: volunteer.volunteer_id }),
+          });
+          notifStatusText.textContent = 'Notifications disabled.';
+        } catch (err) {
+          notifStatusText.textContent = 'Failed to disable notifications.';
+        }
+      }
+    });
+
+    // Open / close settings sheet
+    gearBtn.addEventListener('click', async () => {
+      settingsOverlay.classList.add('visible');
+      await syncNotifToggle();
+    });
+
+    settingsOverlay.addEventListener('click', e => {
+      if (e.target === settingsOverlay) settingsOverlay.classList.remove('visible');
+    });
+
+    // ── Toggle switch ─────────────────────────────────────────────────────────
+    function renderSwitch(status) {
+      const isAvailable = status === 'Available';
+      toggleInput.checked        = isAvailable;
+      switchThumb.textContent    = isAvailable ? '🟢' : '🔴';
+      statusLabel.textContent    = isAvailable ? 'זמין' : 'לא זמין';
+      statusSublabel.textContent = isAvailable ? 'Available' : 'Not Available';
+      statusLabel.className      = 'status-label ' + (isAvailable ? 'available' : 'away');
+      labelAway.className        = 'switch-side-label' + (isAvailable ? '' : ' active');
+      labelAvailable.className   = 'switch-side-label' + (isAvailable ? ' active' : '');
+    }
+
+    async function updateStatus(newStatus) {
+      if (!volunteer || isUpdating) return;
+      isUpdating = true;
+      toggleError.textContent = '';
+      switchLabel.classList.add('loading');
+      try {
+        const res = await fetch('/api/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, new_status: newStatus }),
+        });
+        if (!res.ok) throw new Error('עדכון נכשל. נסה שוב.');
+        const data = await res.json();
+        volunteer = data.volunteer;
+        renderSwitch(volunteer.current_status);
+        lastUpdated.textContent = formatTime(volunteer.last_updated);
+      } catch (err) {
+        renderSwitch(volunteer.current_status);
+        toggleError.textContent = err.message;
+      } finally {
+        switchLabel.classList.remove('loading');
+        isUpdating = false;
+      }
+    }
+
+    toggleInput.addEventListener('change', async () => {
+      if (!volunteer || isUpdating) { toggleInput.checked = !toggleInput.checked; return; }
+      await updateStatus(toggleInput.checked ? 'Available' : 'Away');
+    });
+
+    // ── Login / logout ────────────────────────────────────────────────────────
+    function showMain(vol) {
+      volunteer = vol;
+      volName.textContent = vol.full_name;
+      volRole.textContent = ROLE_HE[vol.role] || vol.role;
+      renderSwitch(vol.current_status);
+      lastUpdated.textContent = formatTime(vol.last_updated);
+      loginScreen.style.display = 'none';
+      mainScreen.style.display  = 'flex';
+      localStorage.setItem('volunteer_id', vol.volunteer_id);
+      loadLastAlert();
+    }
+
+    function showLogin() {
+      volunteer = null;
+      localStorage.removeItem('volunteer_id');
+      mainScreen.style.display  = 'none';
+      loginScreen.style.display = 'flex';
+      loginInput.value = '';
+      loginError.textContent = '';
+      lastAlertCard.style.display = 'none';
+    }
+
+    async function doLogin(id) {
+      loginError.textContent = '';
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'מתחבר…';
+      try {
+        const res = await fetch(`/api/volunteer/${encodeURIComponent(id.trim())}`);
+        if (res.status === 404) throw new Error('מספר מזהה לא נמצא. בדוק שוב.');
+        if (!res.ok) throw new Error('שגיאת שרת. נסה שוב.');
+        showMain(await res.json());
+      } catch (err) {
+        loginError.textContent = err.message;
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign In — כניסה';
+      }
+    }
+
+    loginBtn.addEventListener('click', () => {
+      const val = loginInput.value.trim();
+      if (!val) { loginError.textContent = 'נא להזין מספר מזהה.'; return; }
+      doLogin(val);
+    });
+
+    loginInput.addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click(); });
+    logoutBtn.addEventListener('click', showLogin);
+
+    // ── Boot ──────────────────────────────────────────────────────────────────
+    registerServiceWorker();
+
+    (async () => {
+      const saved = localStorage.getItem('volunteer_id');
+      if (saved) {
+        try {
+          const res = await fetch(`/api/volunteer/${encodeURIComponent(saved)}`);
+          if (res.ok) { showMain(await res.json()); return; }
+        } catch (_) {}
+        localStorage.removeItem('volunteer_id');
+      }
+    })();
+  </script>
+</body>
+</html>

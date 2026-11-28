@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="מפקד">
+  <link rel="manifest" href="/dashboard-manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.svg">
+  <title>Firefighters — Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+    }
+
+    /* ── Header ───────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px 12px;
+      position: sticky;
+      top: 0;
+      background: #1a1a2e;
+      z-index: 10;
+    }
+
+    .header-title { display: flex; align-items: center; gap: 10px; }
+    .header-title span { font-size: 20px; font-weight: 800; }
+
+    .refresh-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+      font-size: 20px;
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s;
+      flex-shrink: 0;
+    }
+
+    .refresh-btn:active { opacity: 0.6; }
+    .refresh-btn.spinning { animation: spin 0.6s linear; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── KPI Cards ────────────────────────────────── */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      padding: 0 20px 20px;
+    }
+
+    .kpi-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .kpi-icon { font-size: 22px; line-height: 1; }
+    .kpi-number { font-size: 42px; font-weight: 900; line-height: 1; letter-spacing: -1px; }
+    .kpi-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.45); letter-spacing: 0.3px; text-transform: uppercase; }
+
+    .kpi-card.firefighters .kpi-number { color: #e63946; }
+    .kpi-card.firefighters { border-color: rgba(230,57,70,0.25); }
+    .kpi-card.drivers .kpi-number { color: #4dabf7; }
+    .kpi-card.drivers { border-color: rgba(77,171,247,0.25); }
+    .kpi-card.paramedics .kpi-number { color: #69db7c; }
+    .kpi-card.paramedics { border-color: rgba(105,219,124,0.25); }
+
+    /* ── Recruit button ───────────────────────────── */
+    .recruit-wrap {
+      padding: 0 20px 24px;
+    }
+
+    .recruit-btn {
+      width: 100%;
+      padding: 18px;
+      border-radius: 16px;
+      border: none;
+      background: linear-gradient(135deg, #e63946, #c0392b);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 24px rgba(230,57,70,0.4);
+      transition: opacity 0.15s, transform 0.1s;
+      letter-spacing: 0.3px;
+    }
+
+    .recruit-btn:active { opacity: 0.85; transform: scale(0.98); }
+    .recruit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Confirmation dialog */
+    .confirm-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .confirm-overlay.visible { display: flex; }
+
+    .confirm-sheet {
+      background: #16213e;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: slideUp 0.25s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(40px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+
+    .confirm-title { font-size: 20px; font-weight: 800; text-align: center; }
+    .confirm-body  { font-size: 14px; color: rgba(255,255,255,0.6); text-align: center; line-height: 1.5; }
+
+    .confirm-input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .confirm-input::placeholder { color: rgba(255,255,255,0.3); }
+    .confirm-input:focus { border-color: rgba(255,255,255,0.4); }
+
+    .confirm-actions { display: flex; gap: 12px; }
+
+    .confirm-cancel {
+      flex: 1;
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: none;
+      color: rgba(255,255,255,0.6);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .confirm-send {
+      flex: 2;
+      padding: 15px;
+      border-radius: 12px;
+      border: none;
+      background: #e63946;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .confirm-send:active { opacity: 0.85; }
+    .confirm-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Result toast */
+    .toast {
+      display: none;
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #16213e;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      z-index: 200;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+    .toast.success { border-color: rgba(46,204,113,0.4); color: #2ecc71; }
+    .toast.error   { border-color: rgba(230,57,70,0.4);  color: #ff6b6b; }
+
+    /* ── Roster sections ──────────────────────────── */
+    .section { padding: 0 20px 24px; }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .empty-msg { color: rgba(255,255,255,0.25); font-size: 15px; padding: 16px 0; text-align: center; }
+
+    .vol-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .vol-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+
+    .vol-name {
+      font-size: 17px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      direction: rtl;
+      text-align: right;
+    }
+
+    .vol-status {
+      font-size: 12px;
+      color: #2ecc71;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .vol-status::before {
+      content: '';
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #2ecc71;
+      flex-shrink: 0;
+    }
+
+    .call-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: #2ecc71;
+      color: #fff;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .call-btn:active { opacity: 0.8; transform: scale(0.96); }
+
+    /* ── Footer ───────────────────────────────────── */
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 20px 36px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.25);
+    }
+
+    .pulse-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #2ecc71;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .pulse-dot.active { opacity: 1; animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
+
+    .error-banner {
+      display: none;
+      margin: 0 20px 16px;
+      padding: 12px 16px;
+      background: rgba(230,57,70,0.15);
+      border: 1px solid rgba(230,57,70,0.3);
+      border-radius: 12px;
+      font-size: 13px;
+      color: #ff6b6b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-title"><span>🚒</span><span>Live Roster</span></div>
+    <button class="refresh-btn" id="refresh-btn">↻</button>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi-card drivers">
+      <div class="kpi-icon">🚒</div>
+      <div class="kpi-number" id="kpi-drivers">—</div>
+      <div class="kpi-label">Drivers</div>
+    </div>
+    <div class="kpi-card firefighters">
+      <div class="kpi-icon">🔥</div>
+      <div class="kpi-number" id="kpi-fighters">—</div>
+      <div class="kpi-label">Fighters</div>
+    </div>
+    <div class="kpi-card paramedics">
+      <div class="kpi-icon">🩺</div>
+      <div class="kpi-number" id="kpi-paramedics">—</div>
+      <div class="kpi-label">Paramedics</div>
+    </div>
+  </div>
+
+  <!-- Recruit button -->
+  <div class="recruit-wrap">
+    <button class="recruit-btn" id="recruit-btn">
+      🚨 <span>Recruit All — גייס כוחות</span>
+    </button>
+  </div>
+
+  <!-- Confirmation sheet -->
+  <div class="confirm-overlay" id="confirm-overlay">
+    <div class="confirm-sheet">
+      <div class="confirm-title">🚨 Send Emergency Alert</div>
+      <div class="confirm-body" id="confirm-body">
+        This will send a push notification to all subscribed volunteers.
+      </div>
+      <input
+        id="confirm-msg"
+        class="confirm-input"
+        type="text"
+        placeholder="Custom message (optional)"
+        maxlength="120"
+      >
+      <div class="confirm-actions">
+        <button class="confirm-cancel" id="confirm-cancel">Cancel</button>
+        <button class="confirm-send" id="confirm-send">🚨 Send Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <div class="error-banner" id="error-banner"></div>
+
+  <div class="section">
+    <div class="section-title">Available Drivers</div>
+    <div id="drivers-list"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Available Firefighters</div>
+    <div id="fighters-list"></div>
+  </div>
+
+  <div class="footer">
+    <div class="pulse-dot" id="pulse-dot"></div>
+    <span id="last-updated">Loading…</span>
+  </div>
+
+  <script>
+    const kpiDrivers    = document.getElementById('kpi-drivers');
+    const kpiFighters   = document.getElementById('kpi-fighters');
+    const kpiParamedics = document.getElementById('kpi-paramedics');
+    const driversList   = document.getElementById('drivers-list');
+    const fightersList  = document.getElementById('fighters-list');
+    const lastUpdated   = document.getElementById('last-updated');
+    const pulseDot      = document.getElementById('pulse-dot');
+    const refreshBtn    = document.getElementById('refresh-btn');
+    const errorBanner   = document.getElementById('error-banner');
+    const recruitBtn    = document.getElementById('recruit-btn');
+    const confirmOverlay= document.getElementById('confirm-overlay');
+    const confirmBody   = document.getElementById('confirm-body');
+    const confirmMsg    = document.getElementById('confirm-msg');
+    const confirmCancel = document.getElementById('confirm-cancel');
+    const confirmSend   = document.getElementById('confirm-send');
+    const toast         = document.getElementById('toast');
+
+    let toastTimer = null;
+
+    function showToast(msg, type = 'success') {
+      toast.textContent = msg;
+      toast.className = `toast ${type}`;
+      toast.style.display = 'block';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    function volCard(vol) {
+      const phone = vol.phone_number || '';
+      return `
+        <div class="vol-card">
+          <div class="vol-info">
+            <div class="vol-name">${vol.full_name}</div>
+            <div class="vol-status">Available</div>
+          </div>
+          ${phone ? `<a class="call-btn" href="tel:${phone.replace(/\D/g,'')}">📞 Call</a>` : ''}
+        </div>`;
+    }
+
+    function renderList(container, volunteers, emptyMsg) {
+      container.innerHTML = volunteers.length
+        ? volunteers.map(volCard).join('')
+        : `<div class="empty-msg">${emptyMsg}</div>`;
+    }
+
+    async function fetchAndRender() {
+      pulseDot.classList.add('active');
+      errorBanner.style.display = 'none';
+      try {
+        const res = await fetch('/api/available');
+        if (!res.ok) throw new Error(`Server error ${res.status}`);
+        const { drivers, firefighters, paramedics } = await res.json();
+
+        kpiDrivers.textContent    = drivers.length;
+        kpiFighters.textContent   = firefighters.length;
+        kpiParamedics.textContent = paramedics.length;
+
+        renderList(driversList,  drivers,      'No drivers available');
+        renderList(fightersList, firefighters, 'No firefighters available');
+
+        // Update recruit button with live count
+        const total = drivers.length + firefighters.length + paramedics.length;
+        recruitBtn.querySelector('span').textContent =
+          `Recruit All (${total}) — גייס כוחות`;
+        confirmBody.textContent =
+          `This will send a push alert to all ${total} subscribed volunteers.`;
+
+        const now = new Date();
+        lastUpdated.textContent = `Last updated: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      } catch (err) {
+        errorBanner.textContent = `Could not load data: ${err.message}`;
+        errorBanner.style.display = 'block';
+        lastUpdated.textContent = 'Update failed';
+      } finally {
+        pulseDot.classList.remove('active');
+      }
+    }
+
+    // Recruit flow
+    recruitBtn.addEventListener('click', () => {
+      confirmMsg.value = '';
+      confirmOverlay.classList.add('visible');
+      confirmMsg.focus();
+    });
+
+    confirmCancel.addEventListener('click', () => {
+      confirmOverlay.classList.remove('visible');
+    });
+
+    confirmOverlay.addEventListener('click', e => {
+      if (e.target === confirmOverlay) confirmOverlay.classList.remove('visible');
+    });
+
+    confirmSend.addEventListener('click', async () => {
+      confirmSend.disabled = true;
+      confirmSend.textContent = 'Sending…';
+      try {
+        const res = await fetch('/api/recruit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: confirmMsg.value.trim() || undefined }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to send');
+        confirmOverlay.classList.remove('visible');
+        showToast(`✅ Alert sent to ${data.sent} volunteer${data.sent !== 1 ? 's' : ''}`, 'success');
+      } catch (err) {
+        showToast(`❌ ${err.message}`, 'error');
+      } finally {
+        confirmSend.disabled = false;
+        confirmSend.textContent = '🚨 Send Alert';
+      }
+    });
+
+    refreshBtn.addEventListener('click', () => {
+      refreshBtn.classList.add('spinning');
+      refreshBtn.addEventListener('animationend', () => refreshBtn.classList.remove('spinning'), { once: true });
+      fetchAndRender();
+    });
+
+    fetchAndRender();
+    setInterval(fetchAndRender, 30000);
+  </script>
+</body>
+</html>
