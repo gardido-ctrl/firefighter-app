@@ -279,7 +279,7 @@
     }
     .drill-card.highlight { border-color: #f4a261; }
     .drill-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .drill-title { font-size: 15px; font-weight: 700; }
+    .drill-title { font-size: 15px; font-weight: 700; line-height: 1.35; }
     .drill-sub { font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.4; }
     .drill-warn { font-size: 12px; color: #f4a261; display: none; }
     .drill-actions { display: none; gap: 10px; }
@@ -513,7 +513,7 @@
       <!-- Friday drill -->
       <div id="drill-card" class="drill-card">
         <div class="drill-head">
-          <div class="drill-title">🛠️ אימון שישי · <span id="drill-date"></span></div>
+          <div class="drill-title">🛠️ רענון ופתיחת צירים · <span id="drill-date"></span></div>
           <label class="mini-switch" title="Sign me up for the coming Friday">
             <input type="checkbox" id="drill-toggle">
             <div class="mini-track"></div>
@@ -773,7 +773,7 @@
       if (drill.is_today) {
         drillSub.textContent = drill.response
           ? `תשובתך: ${drill.response === 'Going' ? 'מגיע ✅' : 'לא מגיע ❌'} · אפשר לשנות`
-          : 'האימון היום. מגיע?';
+          : 'הרענון היום. מגיע?';
       } else {
         drillSub.textContent = drill.signed_up
           ? `✅ רשום · תזכורת תגיע בשישי ב-${drill.push_time}`
@@ -786,10 +786,10 @@
 
       const d = drill.days_since_training;
       drillLast.classList.toggle('stale', d !== null && d > 21);
-      if (d === null) drillLast.textContent = 'אימון אחרון: עוד לא נרשם';
+      if (d === null) drillLast.textContent = 'רענון אחרון: עוד לא נרשם';
       else {
         drillLast.innerHTML = '';
-        drillLast.append('אימון אחרון: ');
+        drillLast.append('רענון אחרון: ');
         const b = document.createElement('b');
         b.textContent = d === 0 ? 'היום' : d === 1 ? 'אתמול' : `לפני ${d} ימים`;
         drillLast.append(b, ` (${shortDate(drill.last_training)})`);

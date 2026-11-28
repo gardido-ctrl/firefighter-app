@@ -462,7 +462,7 @@ app.post('/api/training/respond', async (req, res) => {
       return res.status(400).json({ error: "volunteer_id and response ('Going' or 'Not going') are required" });
     }
     const now = ilNow();
-    if (!isDrillDayNow(now)) return res.status(409).json({ error: 'Responses are open on drill day only' });
+    if (!isDrillDayNow(now)) return res.status(409).json({ error: 'אפשר לענות רק ביום הרענון' });
 
     const found = await findVolunteerRow(volunteer_id);
     if (!found) return res.status(404).json({ error: `Volunteer '${volunteer_id}' not found` });
@@ -535,8 +535,8 @@ async function maybeSendDrillPush() {
 
     const { sent, failed } = subs.length ? await sendPushes(subs, sub => ({
       type: 'drill',
-      title: '🛠️ אימון שישי — היום',
-      body: 'נרשמת לאימון הבוקר. מגיע?',
+      title: '🛠️ רענון ופתיחת צירים — היום',
+      body: 'נרשמת לרענון ופתיחת צירים הבוקר. מגיע?',
       icon: '/icon-192.svg',
       badge: '/icon-192.svg',
       tag: `drill-${now.date}`,

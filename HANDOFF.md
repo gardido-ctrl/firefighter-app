@@ -23,7 +23,7 @@ A mobile-first PWA for a kibbutz volunteer fire station. Volunteers flip an **Av
 | Recruit | 🚨 button → confirm sheet with optional custom message → web push to all subscribers; logs to `AlertLog` |
 | Notification actions | Lock-screen buttons ✅ זמין / ❌ לא זמין (see Known limitations) |
 | History | Every status change appended to `HistoryLog` for retroactive coverage audits |
-| Friday drill | Volunteer card: toggle "sign me up for the coming Friday". Signed-up volunteers get a push on Friday morning (default 07:30 Israel) with ✅ מגיע / ❌ לא מגיע buttons; answer is saved to their row. Shows time since their last drill. One-off per Friday — re-toggle each week |
+| Friday drill ("רענון ופתיחת צירים") | Volunteer card: toggle "sign me up for the coming Friday". Signed-up volunteers get a push on Friday morning (default 07:30 Israel) with ✅ מגיע / ❌ לא מגיע buttons; answer is saved to their row. Shows time since their last drill. One-off per Friday — re-toggle each week |
 | Drill on dashboard | Signed-up / going counts, days since the last team drill, and every volunteer's days since last drill (orange when > 21 days) |
 
 **Role rule:** a person with both driver and paramedic qualifications is assigned **Fire Truck Driver** (driver takes priority).

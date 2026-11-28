@@ -345,7 +345,7 @@
     .drill-badge.going     { background: rgba(46,204,113,0.18); color: #2ecc71; }
     .drill-badge.not-going { background: rgba(230,57,70,0.18);  color: #ff6b6b; }
     .drill-badge.signed    { background: rgba(244,162,97,0.18); color: #f4a261; }
-    .drill-days { font-size: 13px; color: rgba(255,255,255,0.5); min-width: 64px; text-align: left; }
+    .drill-days { font-size: 13px; color: rgba(255,255,255,0.5); min-width: 76px; text-align: left; }
     .drill-days.stale { color: #f4a261; font-weight: 700; }
 
     .error-banner {
@@ -430,11 +430,11 @@
   </div>
 
   <div class="section">
-    <div class="section-title">🛠️ Friday Drill — <span id="drill-date-label">…</span></div>
+    <div class="section-title" dir="rtl">🛠️ רענון ופתיחת צירים — <span id="drill-date-label">…</span></div>
     <div class="drill-summary">
       <div class="drill-stat"><div class="drill-stat-num" id="drill-signed">—</div><div class="drill-stat-label">נרשמו</div></div>
       <div class="drill-stat"><div class="drill-stat-num" id="drill-going">—</div><div class="drill-stat-label">מגיעים</div></div>
-      <div class="drill-stat" id="drill-team-stat"><div class="drill-stat-num" id="drill-team-days">—</div><div class="drill-stat-label">ימים מאימון צוות</div></div>
+      <div class="drill-stat" id="drill-team-stat"><div class="drill-stat-num" id="drill-team-days">—</div><div class="drill-stat-label">ימים מהרענון האחרון</div></div>
     </div>
     <div id="drill-roster"></div>
   </div>
@@ -501,8 +501,8 @@
     }
 
     function daysText(d) {
-      if (d === null || d === undefined) return 'never';
-      return d === 0 ? 'today' : `${d}d ago`;
+      if (d === null || d === undefined) return 'אף פעם';
+      return d === 0 ? 'היום' : d === 1 ? 'אתמול' : `לפני ${d} ימים`;
     }
 
     async function fetchDrill() {
@@ -511,7 +511,7 @@
       const t = await res.json();
 
       document.getElementById('drill-date-label').textContent =
-        t.is_today ? `today (${shortDate(t.drill_date)})` : `Fri ${shortDate(t.drill_date)}`;
+        t.is_today ? `היום (${shortDate(t.drill_date)})` : `שישי ${shortDate(t.drill_date)}`;
       document.getElementById('drill-signed').textContent = t.signed_up;
       document.getElementById('drill-going').textContent  = t.going;
       document.getElementById('drill-team-days').textContent =
