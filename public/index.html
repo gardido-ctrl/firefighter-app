@@ -297,6 +297,28 @@
     .drill-btn.selected.going     { background: #2ecc71; border-color: #2ecc71; }
     .drill-btn.selected.not-going { background: #e63946; border-color: #e63946; }
     .drill-btn:disabled { opacity: 0.5; }
+    .drill-goal {
+      font-size: 13px;
+      line-height: 1.45;
+      background: rgba(244,162,97,0.1);
+      border-right: 3px solid #f4a261;
+      border-radius: 8px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .drill-crew { display: none; flex-direction: column; gap: 6px; }
+    .drill-crew-title { font-size: 12px; color: rgba(255,255,255,0.5); font-weight: 600; }
+    .drill-crew-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .crew-chip {
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.08);
+      white-space: nowrap;
+    }
+    .crew-chip .crew-role { color: rgba(255,255,255,0.45); }
+    .crew-chip.going { background: rgba(46,204,113,0.16); }
     .drill-last {
       font-size: 12px;
       color: rgba(255,255,255,0.4);
@@ -520,11 +542,16 @@
             <div class="mini-thumb"></div>
           </label>
         </div>
+        <div class="drill-goal" id="drill-goal"></div>
         <div class="drill-sub" id="drill-sub"></div>
         <div class="drill-warn" id="drill-warn">🔕 הפעל התראות ב-⚙️ כדי לקבל את התזכורת בשישי</div>
         <div class="drill-actions" id="drill-actions">
           <button class="drill-btn going" id="drill-going">✅ מגיע</button>
           <button class="drill-btn not-going" id="drill-not-going">❌ לא מגיע</button>
+        </div>
+        <div class="drill-crew" id="drill-crew">
+          <div class="drill-crew-title" id="drill-crew-title"></div>
+          <div class="drill-crew-list" id="drill-crew-list"></div>
         </div>
         <div class="drill-last" id="drill-last"></div>
       </div>
@@ -607,6 +634,10 @@
     const drillGoingBtn   = document.getElementById('drill-going');
     const drillNotGoingBtn= document.getElementById('drill-not-going');
     const drillLast       = document.getElementById('drill-last');
+    const drillGoal       = document.getElementById('drill-goal');
+    const drillCrew       = document.getElementById('drill-crew');
+    const drillCrewTitle  = document.getElementById('drill-crew-title');
+    const drillCrewList   = document.getElementById('drill-crew-list');
 
     const ROLE_HE = {
       'Fire Truck Driver': 'נהג כבאית',
@@ -796,6 +827,42 @@
       }
 
       drillWarn.style.display = drill.signed_up && !drill.is_today && !(await hasPushSubscription()) ? 'block' : 'none';
+      loadDrillCrew();
+    }
+
+    // Goal from the commander + who else is coming, with their role
+    let crewRequest = 0;
+    async function loadDrillCrew() {
+      if (!volunteer) return;
+      const req = ++crewRequest;
+      try {
+        const res = await fetch('/api/training/summary');
+        if (!res.ok || req !== crewRequest || !volunteer) return;
+        const t = await res.json();
+
+        drillGoal.textContent = t.goal ? `🎯 ${t.goal}` : '';
+        drillGoal.style.display = t.goal ? 'block' : 'none';
+
+        const me = volunteer.volunteer_id.toLowerCase();
+        const iAmIn = volunteer.drill && volunteer.drill.signed_up && volunteer.drill.response !== 'Not going';
+        const crew = t.roster.filter(r =>
+          r.signed_up && r.response !== 'Not going' && r.volunteer_id.toLowerCase() !== me);
+
+        drillCrew.style.display = iAmIn || t.is_today ? 'flex' : 'none';
+        drillCrewTitle.textContent = crew.length
+          ? `👥 ${iAmIn ? 'איתך' : 'נרשמו'} (${crew.length}):`
+          : (iAmIn ? '👥 עוד אין נרשמים נוספים' : '');
+        drillCrewList.innerHTML = '';
+        for (const r of crew) {
+          const chip = document.createElement('span');
+          chip.className = 'crew-chip' + (r.response === 'Going' ? ' going' : '');
+          const role = document.createElement('span');
+          role.className = 'crew-role';
+          role.textContent = ` · ${ROLE_HE[r.role] || r.role}`;
+          chip.append(`${r.response === 'Going' ? '✅ ' : ''}${r.full_name}`, role);
+          drillCrewList.append(chip);
+        }
+      } catch (_) {}
     }
 
     async function postDrill(url, body) {

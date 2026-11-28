@@ -330,6 +330,35 @@
     .drill-stat-label { font-size: 11px; color: rgba(255,255,255,0.45); }
     .drill-stat.stale .drill-stat-num { color: #f4a261; }
 
+    .goal-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; direction: rtl; }
+    .goal-input {
+      width: 100%;
+      min-height: 64px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+    }
+    .goal-input:focus { border-color: #f4a261; }
+    .goal-actions { display: flex; align-items: center; gap: 10px; }
+    .goal-save {
+      padding: 9px 18px;
+      border-radius: 10px;
+      border: none;
+      background: #f4a261;
+      color: #1a1a2e;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .goal-save:disabled { opacity: 0.5; }
+    .goal-status { font-size: 12px; color: rgba(255,255,255,0.45); }
+
     .drill-row {
       display: flex;
       align-items: center;
@@ -436,6 +465,14 @@
       <div class="drill-stat"><div class="drill-stat-num" id="drill-going">—</div><div class="drill-stat-label">מגיעים</div></div>
       <div class="drill-stat" id="drill-team-stat"><div class="drill-stat-num" id="drill-team-days">—</div><div class="drill-stat-label">ימים מהרענון האחרון</div></div>
     </div>
+    <div class="goal-box">
+      <textarea id="goal-input" class="goal-input" maxlength="300"
+        placeholder="🎯 מטרה / הנחיות לרענון (למשל: בדיקת משאבה ופתיחת כל הצירים בכבאית 2)"></textarea>
+      <div class="goal-actions">
+        <button id="goal-save" class="goal-save">שמור מטרה</button>
+        <span id="goal-status" class="goal-status"></span>
+      </div>
+    </div>
     <div id="drill-roster"></div>
   </div>
 
@@ -505,6 +542,34 @@
       return d === 0 ? 'היום' : d === 1 ? 'אתמול' : `לפני ${d} ימים`;
     }
 
+    const goalInput  = document.getElementById('goal-input');
+    const goalSave   = document.getElementById('goal-save');
+    const goalStatus = document.getElementById('goal-status');
+    let goalDirty = false;
+
+    goalInput.addEventListener('input', () => { goalDirty = true; goalStatus.textContent = 'לא נשמר'; });
+
+    goalSave.addEventListener('click', async () => {
+      goalSave.disabled = true;
+      try {
+        const res = await fetch('/api/training/goal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ goal: goalInput.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed');
+        goalDirty = false;
+        goalInput.value = data.goal;
+        goalStatus.textContent = data.goal ? '✅ נשמר' : '✅ המטרה נמחקה';
+        showToast('✅ המטרה נשמרה', 'success');
+      } catch (err) {
+        showToast(`❌ ${err.message}`, 'error');
+      } finally {
+        goalSave.disabled = false;
+      }
+    });
+
     async function fetchDrill() {
       const res = await fetch('/api/training/summary');
       if (!res.ok) throw new Error(`Drill summary error ${res.status}`);
@@ -512,6 +577,9 @@
 
       document.getElementById('drill-date-label').textContent =
         t.is_today ? `היום (${shortDate(t.drill_date)})` : `שישי ${shortDate(t.drill_date)}`;
+      // Don't overwrite the goal while someone is typing it
+      if (document.activeElement !== goalInput && !goalDirty) goalInput.value = t.goal || '';
+      goalStatus.textContent = goalDirty ? 'לא נשמר' : (t.goal ? 'מוצג לנרשמים ובתזכורת של שישי' : '');
       document.getElementById('drill-signed').textContent = t.signed_up;
       document.getElementById('drill-going').textContent  = t.going;
       document.getElementById('drill-team-days').textContent =
@@ -521,6 +589,7 @@
       // Signed-up people first, then everyone else by longest time since training
       const rows = [...t.roster].sort((a, b) => (b.signed_up - a.signed_up));
       document.getElementById('drill-roster').innerHTML = rows.map(r => {
+        const role = { 'Fire Truck Driver': 'נהג', 'Firefighter': 'כבאי', 'Paramedic': 'חובש' }[r.role] || r.role;
         const badge = r.response === 'Going'     ? '<span class="drill-badge going">מגיע</span>'
                     : r.response === 'Not going' ? '<span class="drill-badge not-going">לא מגיע</span>'
                     : r.signed_up                ? '<span class="drill-badge signed">נרשם</span>'
@@ -528,7 +597,7 @@
         const stale = r.days_since_training === null || r.days_since_training > 21;
         return `
           <div class="drill-row">
-            <div class="drill-row-name">${esc(r.full_name)}</div>
+            <div class="drill-row-name">${esc(r.full_name)} <span style="color:rgba(255,255,255,0.4);font-size:12px;font-weight:500">· ${esc(role)}</span></div>
             <div class="drill-row-meta">
               ${badge}
               <span class="drill-days${stale ? ' stale' : ''}">${daysText(r.days_since_training)}</span>
