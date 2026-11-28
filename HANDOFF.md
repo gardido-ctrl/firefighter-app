@@ -12,6 +12,8 @@ A mobile-first PWA for a kibbutz volunteer fire station. Volunteers flip an **Av
 
 ## 1. Features
 
+UI is Hebrew-only, right-to-left, light theme (redesigned Nov 2026).
+
 | Area | What it does |
 |---|---|
 | Volunteer login | Type a Volunteer ID (`VOL001`…`VOL016`); remembered in `localStorage` for auto-login |
@@ -25,6 +27,7 @@ A mobile-first PWA for a kibbutz volunteer fire station. Volunteers flip an **Av
 | History | Every status change appended to `HistoryLog` for retroactive coverage audits |
 | Friday drill ("רענון ופתיחת צירים") | Volunteer card: toggle "sign me up for the coming Friday". Signed-up volunteers get a push on Friday morning (default 07:30 Israel) with ✅ מגיע / ❌ לא מגיע buttons; answer is saved to their row. Shows time since their last drill. One-off per Friday — re-toggle each week |
 | Drill crew & goal | Signed-up volunteers see who else is coming and their role. The dashboard has a goal/instructions box for the coming drill — shown on the volunteer card and in the Friday push |
+| Available roster | Each available driver / firefighter shows time since their last refresher |
 | Drill on dashboard | Signed-up / going counts, days since the last team drill, and every volunteer's days since last drill (orange when > 21 days) |
 
 **Role rule:** a person with both driver and paramedic qualifications is assigned **Fire Truck Driver** (driver takes priority).

@@ -286,7 +286,10 @@ app.get('/api/volunteers', async (req, res) => {
 app.get('/api/available', async (req, res) => {
   try {
     const volunteers = await getAllVolunteers();
-    const available = volunteers.filter(v => v.current_status === 'Available');
+    const today = ilNow().date;
+    const available = volunteers
+      .filter(v => v.current_status === 'Available')
+      .map(v => ({ ...v, days_since_training: v.last_training ? daysBetween(v.last_training, today) : null }));
     res.json({
       drivers:      available.filter(v => v.role === 'Fire Truck Driver'),
       firefighters: available.filter(v => v.role === 'Firefighter'),

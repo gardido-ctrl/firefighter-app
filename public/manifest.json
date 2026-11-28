@@ -1,12 +1,12 @@
 {
-  "name": "Firefighters — כוננות",
+  "name": "כוננות כיבוי אש",
   "short_name": "כוננות",
-  "description": "Volunteer firefighter presence reporting",
+  "description": "דיווח זמינות למתנדבי כיבוי אש",
   "start_url": "/index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#e63946",
-  "background_color": "#1a1a2e",
+  "theme_color": "#f5f6f8",
+  "background_color": "#f5f6f8",
   "icons": [
     {
       "src": "/icon-192.svg",
@@ -20,5 +20,7 @@
       "type": "image/svg+xml",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "lang": "he",
+  "dir": "rtl"
 }
