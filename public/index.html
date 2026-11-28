@@ -99,6 +99,7 @@
       justify-content: space-between;
       height: 100%;
       padding: 52px 24px 40px;
+      overflow-y: auto;
     }
 
     /* Top bar: name + gear icon */
@@ -145,10 +146,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 28px;
+      gap: 22px;
       flex: 1;
       justify-content: center;
       width: 100%;
+      padding: 16px 0;
     }
 
     .status-text {
@@ -260,6 +262,49 @@
       font-size: 11px;
       color: rgba(255,255,255,0.35);
     }
+
+    /* ── Friday drill card ───────────────────────── */
+    .drill-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 14px 16px;
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      direction: rtl;
+      transition: border-color 0.3s;
+    }
+    .drill-card.highlight { border-color: #f4a261; }
+    .drill-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .drill-title { font-size: 15px; font-weight: 700; }
+    .drill-sub { font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.4; }
+    .drill-warn { font-size: 12px; color: #f4a261; display: none; }
+    .drill-actions { display: none; gap: 10px; }
+    .drill-btn {
+      flex: 1;
+      padding: 11px 8px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      background: transparent;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .drill-btn.selected.going     { background: #2ecc71; border-color: #2ecc71; }
+    .drill-btn.selected.not-going { background: #e63946; border-color: #e63946; }
+    .drill-btn:disabled { opacity: 0.5; }
+    .drill-last {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding-top: 8px;
+    }
+    .drill-last b { color: #fff; }
+    .drill-last.stale b { color: #f4a261; }
 
     .last-updated { font-size: 12px; color: rgba(255,255,255,0.3); text-align: center; }
     .toggle-error { font-size: 13px; color: #ff6b6b; text-align: center; min-height: 18px; }
@@ -465,6 +510,25 @@
         <div class="alert-card-meta" id="alert-meta"></div>
       </div>
 
+      <!-- Friday drill -->
+      <div id="drill-card" class="drill-card">
+        <div class="drill-head">
+          <div class="drill-title">🛠️ אימון שישי · <span id="drill-date"></span></div>
+          <label class="mini-switch" title="Sign me up for the coming Friday">
+            <input type="checkbox" id="drill-toggle">
+            <div class="mini-track"></div>
+            <div class="mini-thumb"></div>
+          </label>
+        </div>
+        <div class="drill-sub" id="drill-sub"></div>
+        <div class="drill-warn" id="drill-warn">🔕 הפעל התראות ב-⚙️ כדי לקבל את התזכורת בשישי</div>
+        <div class="drill-actions" id="drill-actions">
+          <button class="drill-btn going" id="drill-going">✅ מגיע</button>
+          <button class="drill-btn not-going" id="drill-not-going">❌ לא מגיע</button>
+        </div>
+        <div class="drill-last" id="drill-last"></div>
+      </div>
+
       <div id="last-updated" class="last-updated"></div>
       <div id="toggle-error" class="toggle-error"></div>
     </div>
@@ -534,6 +598,15 @@
     const lastAlertCard   = document.getElementById('last-alert-card');
     const alertMessage    = document.getElementById('alert-message');
     const alertMeta       = document.getElementById('alert-meta');
+    const drillCard       = document.getElementById('drill-card');
+    const drillDate       = document.getElementById('drill-date');
+    const drillToggle     = document.getElementById('drill-toggle');
+    const drillSub        = document.getElementById('drill-sub');
+    const drillWarn       = document.getElementById('drill-warn');
+    const drillActions    = document.getElementById('drill-actions');
+    const drillGoingBtn   = document.getElementById('drill-going');
+    const drillNotGoingBtn= document.getElementById('drill-not-going');
+    const drillLast       = document.getElementById('drill-last');
 
     const ROLE_HE = {
       'Fire Truck Driver': 'נהג כבאית',
@@ -578,8 +651,13 @@
       try {
         swRegistration = await navigator.serviceWorker.register('/sw.js');
         navigator.serviceWorker.addEventListener('message', async event => {
-          if (event.data?.type === 'RECRUIT_ACTION' && volunteer) {
-            await updateStatus(event.data.action === 'available' ? 'Available' : 'Away');
+          if (event.data?.type !== 'NOTIFICATION_ACTION' || !volunteer) return;
+          const { action, applied } = event.data;
+          if (applied) return refreshVolunteer();          // the service worker already saved it
+          if (action === 'available' || action === 'away') {
+            await updateStatus(action === 'available' ? 'Available' : 'Away');
+          } else if (action === 'drill_going' || action === 'drill_not_going') {
+            await respondDrill(action === 'drill_going' ? 'Going' : 'Not going');
           }
         });
       } catch (err) {
@@ -635,6 +713,7 @@
             body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, subscription: subscription.toJSON(), device }),
           });
           notifStatusText.textContent = '✅ You will receive emergency alerts';
+          if (volunteer) renderDrill(volunteer.drill);
         } catch (err) {
           notifToggle.checked = false;
           notifStatusText.textContent = 'Failed to enable notifications.';
@@ -642,13 +721,7 @@
       } else {
         // Unsubscribe
         try {
-          const existing = await swRegistration.pushManager.getSubscription();
-          if (existing) await existing.unsubscribe();
-          await fetch('/api/unsubscribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ volunteer_id: volunteer.volunteer_id }),
-          });
+          await unsubscribeThisDevice();
           notifStatusText.textContent = 'Notifications disabled.';
         } catch (err) {
           notifStatusText.textContent = 'Failed to disable notifications.';
@@ -664,6 +737,124 @@
 
     settingsOverlay.addEventListener('click', e => {
       if (e.target === settingsOverlay) settingsOverlay.classList.remove('visible');
+    });
+
+    async function unsubscribeThisDevice() {
+      if (!swRegistration || !volunteer) return;
+      const existing = await swRegistration.pushManager.getSubscription();
+      if (!existing) return;
+      const endpoint = existing.endpoint;
+      await existing.unsubscribe();
+      await fetch('/api/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ volunteer_id: volunteer.volunteer_id, endpoint }),
+      });
+    }
+
+    // ── Friday drill ──────────────────────────────────────────────────────────
+    function shortDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${+d}.${+m}`;
+    }
+
+    async function hasPushSubscription() {
+      if (!swRegistration || !('Notification' in window) || Notification.permission !== 'granted') return false;
+      return !!(await swRegistration.pushManager.getSubscription());
+    }
+
+    async function renderDrill(drill) {
+      if (!drill) { drillCard.style.display = 'none'; return; }
+      drillCard.style.display = 'flex';
+      drillDate.textContent = drill.is_today ? `היום (${shortDate(drill.date)})` : shortDate(drill.date);
+      drillToggle.checked = drill.signed_up;
+
+      if (drill.is_today) {
+        drillSub.textContent = drill.response
+          ? `תשובתך: ${drill.response === 'Going' ? 'מגיע ✅' : 'לא מגיע ❌'} · אפשר לשנות`
+          : 'האימון היום. מגיע?';
+      } else {
+        drillSub.textContent = drill.signed_up
+          ? `✅ רשום · תזכורת תגיע בשישי ב-${drill.push_time}`
+          : 'רשום אותי לשישי הקרוב · Sign me up';
+      }
+
+      drillActions.style.display = drill.is_today ? 'flex' : 'none';
+      drillGoingBtn.classList.toggle('selected', drill.response === 'Going');
+      drillNotGoingBtn.classList.toggle('selected', drill.response === 'Not going');
+
+      const d = drill.days_since_training;
+      drillLast.classList.toggle('stale', d !== null && d > 21);
+      if (d === null) drillLast.textContent = 'אימון אחרון: עוד לא נרשם';
+      else {
+        drillLast.innerHTML = '';
+        drillLast.append('אימון אחרון: ');
+        const b = document.createElement('b');
+        b.textContent = d === 0 ? 'היום' : d === 1 ? 'אתמול' : `לפני ${d} ימים`;
+        drillLast.append(b, ` (${shortDate(drill.last_training)})`);
+      }
+
+      drillWarn.style.display = drill.signed_up && !drill.is_today && !(await hasPushSubscription()) ? 'block' : 'none';
+    }
+
+    async function postDrill(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'עדכון נכשל. נסה שוב.');
+      volunteer = data.volunteer;
+      renderDrill(volunteer.drill);
+    }
+
+    drillToggle.addEventListener('change', async () => {
+      if (!volunteer) return;
+      drillToggle.disabled = true;
+      toggleError.textContent = '';
+      try {
+        await postDrill('/api/training/signup', { volunteer_id: volunteer.volunteer_id, signed_up: drillToggle.checked });
+      } catch (err) {
+        drillToggle.checked = !drillToggle.checked;
+        toggleError.textContent = err.message;
+      } finally {
+        drillToggle.disabled = false;
+      }
+    });
+
+    async function respondDrill(response) {
+      if (!volunteer) return;
+      drillGoingBtn.disabled = drillNotGoingBtn.disabled = true;
+      toggleError.textContent = '';
+      try {
+        await postDrill('/api/training/respond', { volunteer_id: volunteer.volunteer_id, response });
+      } catch (err) {
+        toggleError.textContent = err.message;
+      } finally {
+        drillGoingBtn.disabled = drillNotGoingBtn.disabled = false;
+      }
+    }
+
+    drillGoingBtn.addEventListener('click', () => respondDrill('Going'));
+    drillNotGoingBtn.addEventListener('click', () => respondDrill('Not going'));
+
+    async function refreshVolunteer() {
+      if (!volunteer) return;
+      try {
+        const res = await fetch(`/api/volunteer/${encodeURIComponent(volunteer.volunteer_id)}`);
+        if (!res.ok) return;
+        volunteer = await res.json();
+        renderSwitch(volunteer.current_status);
+        lastUpdated.textContent = formatTime(volunteer.last_updated);
+        renderDrill(volunteer.drill);
+      } catch (_) {}
+    }
+
+    // Coming back to the app (e.g. after tapping a notification button) → show fresh data
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { refreshVolunteer(); loadLastAlert(); }
     });
 
     // ── Toggle switch ─────────────────────────────────────────────────────────
@@ -694,6 +885,7 @@
         volunteer = data.volunteer;
         renderSwitch(volunteer.current_status);
         lastUpdated.textContent = formatTime(volunteer.last_updated);
+        renderDrill(volunteer.drill);
       } catch (err) {
         renderSwitch(volunteer.current_status);
         toggleError.textContent = err.message;
@@ -719,6 +911,12 @@
       mainScreen.style.display  = 'flex';
       localStorage.setItem('volunteer_id', vol.volunteer_id);
       loadLastAlert();
+      renderDrill(vol.drill);
+      if (new URLSearchParams(location.search).has('drill')) {
+        drillCard.classList.add('highlight');
+        drillCard.scrollIntoView({ block: 'center' });
+        setTimeout(() => drillCard.classList.remove('highlight'), 4000);
+      }
     }
 
     function showLogin() {
@@ -755,7 +953,10 @@
     });
 
     loginInput.addEventListener('keydown', e => { if (e.key === 'Enter') loginBtn.click(); });
-    logoutBtn.addEventListener('click', showLogin);
+    logoutBtn.addEventListener('click', async () => {
+      try { await unsubscribeThisDevice(); } catch (_) {}
+      showLogin();
+    });
 
     // ── Boot ──────────────────────────────────────────────────────────────────
     registerServiceWorker();

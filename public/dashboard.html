@@ -313,6 +313,41 @@
     .pulse-dot.active { opacity: 1; animation: pulse 1s ease-in-out infinite; }
     @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.2; } }
 
+    /* ── Friday drill ─────────────────────────────── */
+    .drill-summary {
+      background: rgba(244,162,97,0.08);
+      border: 1px solid rgba(244,162,97,0.25);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      direction: rtl;
+    }
+    .drill-stat { display: flex; flex-direction: column; gap: 2px; text-align: center; flex: 1; }
+    .drill-stat-num { font-size: 24px; font-weight: 900; }
+    .drill-stat-label { font-size: 11px; color: rgba(255,255,255,0.45); }
+    .drill-stat.stale .drill-stat-num { color: #f4a261; }
+
+    .drill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 4px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      direction: rtl;
+    }
+    .drill-row-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .drill-row-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .drill-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,0.08); }
+    .drill-badge.going     { background: rgba(46,204,113,0.18); color: #2ecc71; }
+    .drill-badge.not-going { background: rgba(230,57,70,0.18);  color: #ff6b6b; }
+    .drill-badge.signed    { background: rgba(244,162,97,0.18); color: #f4a261; }
+    .drill-days { font-size: 13px; color: rgba(255,255,255,0.5); min-width: 64px; text-align: left; }
+    .drill-days.stale { color: #f4a261; font-weight: 700; }
+
     .error-banner {
       display: none;
       margin: 0 20px 16px;
@@ -394,6 +429,16 @@
     <div id="fighters-list"></div>
   </div>
 
+  <div class="section">
+    <div class="section-title">🛠️ Friday Drill — <span id="drill-date-label">…</span></div>
+    <div class="drill-summary">
+      <div class="drill-stat"><div class="drill-stat-num" id="drill-signed">—</div><div class="drill-stat-label">נרשמו</div></div>
+      <div class="drill-stat"><div class="drill-stat-num" id="drill-going">—</div><div class="drill-stat-label">מגיעים</div></div>
+      <div class="drill-stat" id="drill-team-stat"><div class="drill-stat-num" id="drill-team-days">—</div><div class="drill-stat-label">ימים מאימון צוות</div></div>
+    </div>
+    <div id="drill-roster"></div>
+  </div>
+
   <div class="footer">
     <div class="pulse-dot" id="pulse-dot"></div>
     <span id="last-updated">Loading…</span>
@@ -427,12 +472,16 @@
       toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
     }
 
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    }
+
     function volCard(vol) {
       const phone = vol.phone_number || '';
       return `
         <div class="vol-card">
           <div class="vol-info">
-            <div class="vol-name">${vol.full_name}</div>
+            <div class="vol-name">${esc(vol.full_name)}</div>
             <div class="vol-status">Available</div>
           </div>
           ${phone ? `<a class="call-btn" href="tel:${phone.replace(/\D/g,'')}">📞 Call</a>` : ''}
@@ -445,7 +494,51 @@
         : `<div class="empty-msg">${emptyMsg}</div>`;
     }
 
+    function shortDate(iso) {
+      if (!iso) return '';
+      const [, m, d] = iso.split('-');
+      return `${+d}.${+m}`;
+    }
+
+    function daysText(d) {
+      if (d === null || d === undefined) return 'never';
+      return d === 0 ? 'today' : `${d}d ago`;
+    }
+
+    async function fetchDrill() {
+      const res = await fetch('/api/training/summary');
+      if (!res.ok) throw new Error(`Drill summary error ${res.status}`);
+      const t = await res.json();
+
+      document.getElementById('drill-date-label').textContent =
+        t.is_today ? `today (${shortDate(t.drill_date)})` : `Fri ${shortDate(t.drill_date)}`;
+      document.getElementById('drill-signed').textContent = t.signed_up;
+      document.getElementById('drill-going').textContent  = t.going;
+      document.getElementById('drill-team-days').textContent =
+        t.days_since_team_training === null ? '—' : t.days_since_team_training;
+      document.getElementById('drill-team-stat').classList.toggle('stale', (t.days_since_team_training ?? 0) > 14);
+
+      // Signed-up people first, then everyone else by longest time since training
+      const rows = [...t.roster].sort((a, b) => (b.signed_up - a.signed_up));
+      document.getElementById('drill-roster').innerHTML = rows.map(r => {
+        const badge = r.response === 'Going'     ? '<span class="drill-badge going">מגיע</span>'
+                    : r.response === 'Not going' ? '<span class="drill-badge not-going">לא מגיע</span>'
+                    : r.signed_up                ? '<span class="drill-badge signed">נרשם</span>'
+                    : '';
+        const stale = r.days_since_training === null || r.days_since_training > 21;
+        return `
+          <div class="drill-row">
+            <div class="drill-row-name">${esc(r.full_name)}</div>
+            <div class="drill-row-meta">
+              ${badge}
+              <span class="drill-days${stale ? ' stale' : ''}">${daysText(r.days_since_training)}</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     async function fetchAndRender() {
+      fetchDrill().catch(err => console.warn(err));
       pulseDot.classList.add('active');
       errorBanner.style.display = 'none';
       try {

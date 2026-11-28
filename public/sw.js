@@ -1,11 +1,19 @@
 // ─── Service Worker for Firefighter PWA ───────────────────────────────────────
-// Handles incoming push notifications and notification click events
+// Shows push notifications and handles their buttons. Each push carries the
+// volunteer_id of the device it was sent to, so a button tap can update the
+// sheet directly, even when the app is closed.
 
 const APP_NAME = 'כוננות 🚒';
+
+const RECRUIT_ACTIONS = [
+  { action: 'available', title: '✅ זמין' },
+  { action: 'away',      title: '❌ לא זמין' },
+];
 
 // ─── Push event ───────────────────────────────────────────────────────────────
 self.addEventListener('push', event => {
   let data = {
+    type: 'recruit',
     title: `🚨 ${APP_NAME}`,
     body: 'יש אירוע! בדוק זמינותך',
     icon: '/icon-192.svg',
@@ -16,15 +24,15 @@ self.addEventListener('push', event => {
     data: { url: '/index.html' },
   };
 
-  // Override defaults with server-sent payload if present
   if (event.data) {
     try {
-      const payload = event.data.json();
-      data = { ...data, ...payload };
+      data = { ...data, ...event.data.json() };
     } catch (_) {
       data.body = event.data.text();
     }
   }
+
+  const isDrill = data.type === 'drill';
 
   event.waitUntil(
     self.registration.showNotification(data.title, {
@@ -34,47 +42,66 @@ self.addEventListener('push', event => {
       tag:                data.tag,
       renotify:           data.renotify,
       requireInteraction: data.requireInteraction,
-      data:               data.data,
-      vibrate:            [200, 100, 200, 100, 400], // SOS-style vibration
-      actions: [
-        { action: 'available', title: '✅ זמין' },
-        { action: 'away',      title: '❌ לא זמין' },
-      ],
+      data:               { ...data.data, type: data.type },
+      vibrate:            isDrill ? [200, 100, 200] : [200, 100, 200, 100, 400], // SOS-style for emergencies
+      actions:            data.actions || RECRUIT_ACTIONS,
     })
   );
 });
+
+// ─── Button → API call ────────────────────────────────────────────────────────
+async function applyAction(action, volunteerId) {
+  if (!volunteerId) return false;
+  let url, body;
+  if (action === 'available' || action === 'away') {
+    url = '/api/status';
+    body = { volunteer_id: volunteerId, new_status: action === 'available' ? 'Available' : 'Away' };
+  } else if (action === 'drill_going' || action === 'drill_not_going') {
+    url = '/api/training/respond';
+    body = { volunteer_id: volunteerId, response: action === 'drill_going' ? 'Going' : 'Not going' };
+  } else {
+    return false;
+  }
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
 
 // ─── Notification click ───────────────────────────────────────────────────────
 self.addEventListener('notificationclick', event => {
   event.notification.close();
 
   const action = event.action;
-  const targetUrl = (event.notification.data && event.notification.data.url)
-    ? event.notification.data.url
-    : '/index.html';
+  const data = event.notification.data || {};
+  const targetUrl = data.url || '/index.html';
 
-  event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
-      // If app is already open, focus it
-      for (const client of windowClients) {
-        if (client.url.includes(self.location.origin) && 'focus' in client) {
-          client.focus();
-          // Send the action to the open app so it can auto-toggle status
-          if (action === 'available' || action === 'away') {
-            client.postMessage({ type: 'RECRUIT_ACTION', action });
-          }
-          return;
-        }
-      }
-      // Otherwise open the app
-      if (clients.openWindow) {
-        return clients.openWindow(targetUrl);
-      }
-    })
-  );
+  event.waitUntil((async () => {
+    const applied = action ? await applyAction(action, data.volunteer_id) : false;
+
+    const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = windowClients.find(c => c.url.includes(self.location.origin) && 'focus' in c);
+
+    if (open) {
+      // Tell the open app to refresh (or, if the API call failed, to apply the action itself)
+      open.postMessage({ type: 'NOTIFICATION_ACTION', action, applied });
+      return open.focus();
+    }
+    // A button that already updated the sheet doesn't need to open the app
+    if (applied) return;
+    if (clients.openWindow) return clients.openWindow(targetUrl);
+  })());
 });
 
-// ─── Activate event ───────────────────────────────────────────────────────────
+// ─── Lifecycle ────────────────────────────────────────────────────────────────
+self.addEventListener('install', () => self.skipWaiting());
+
 self.addEventListener('activate', event => {
   event.waitUntil(clients.claim());
 });
